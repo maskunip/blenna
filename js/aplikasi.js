@@ -49,12 +49,25 @@
     tekanStatus: function () { if (Data.tersambung()) AKSI.sync(); else location.hash = '#/pengaturan'; },
     sync: function () { Data.sync().then(function () { A.roti('Data sudah sama dengan spreadsheet'); }, function (e) { A.roti('Gagal sinkron: ' + e.message + '. Data tetap aman di HP ini.'); }); },
     bagikan: function () {
-      var t = location.origin + location.pathname + '#masuk=' + btoa(JSON.stringify([Data.lokal('url'), Data.lokal('kode')])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      A.bukaLembar('Tautan masuk', h`<p class="lembar-teks">Siapa pun yang punya tautan ini bisa melihat dan mengubah semua data. Kirim hanya ke orang yang Anda percaya, jangan ke grup.</p>
-        <div class="tombol-baris"><button type="button" class="tombol" id="salinTautan">Salin tautan</button></div>`);
+      var t = tautan(), q = qrcode(0, 'M'); q.addData(t); q.make();
+      var n = q.getModuleCount(), d = '';
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+      A.bukaLembar('Buka di HP lain', h`<svg class="qr" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="Kode QR untuk masuk"><path d="${d}"/></svg>
+        <p class="lembar-teks">Arahkan kamera HP ke kode ini, lalu buka tautan yang muncul. Siapa pun yang memindainya bisa melihat dan mengubah semua data, jadi jangan difoto atau dibagikan ke grup.</p>
+        <div class="tombol-baris"><button type="button" class="tombol kedua" id="salinTautan">Salin sebagai tautan</button></div>`);
       document.getElementById('salinTautan').onclick = function () {
         navigator.clipboard.writeText(t).then(function () { A.tutupLembar(); A.roti('Tautan tersalin'); }, function () { window.prompt('Salin tautan ini', t); });
       };
+    },
+    // iPhone memisahkan penyimpanan ikon layar utama dari browser. Selama lembar ini terbuka, alamat
+    // halaman memuat tautan masuk, sehingga ikon yang dipasang ikut membawanya.
+    pasang: function () {
+      var m = document.querySelector('link[rel=manifest]'), l = A.bukaLembar('Pasang di layar utama', h`<ol class="langkah">
+        <li>Biarkan tulisan ini tetap terbuka.</li><li>Tekan tombol <strong>Bagikan</strong> di browser (kotak dengan panah ke atas).</li>
+        <li>Pilih <strong>Tambah ke Layar Utama</strong>, lalu <strong>Tambah</strong>.</li><li>Buka aplikasi dari ikon barunya. Datanya langsung masuk.</li></ol>`);
+      if (m) m.remove();
+      history.replaceState(null, '', tautan());
+      l.addEventListener('close', function () { if (m) document.head.appendChild(m); history.replaceState(null, '', location.pathname + '#/' + S.layar); }, { once: true });
     },
     putuskan: function () {
       A.tanya('Putuskan spreadsheet?', 'Data tetap ada di HP ini dan di spreadsheet, tetapi tidak saling menyalin lagi.', 'Putuskan').then(function (y) { if (y) { Data.putuskan(); gambar(); } });
@@ -129,6 +142,11 @@
     }
   });
   // Tautan masuk: bagian setelah # tidak pernah dikirim ke server, dan langsung dihapus dari alamat.
+  function tautan() {
+    return location.origin + location.pathname + '#masuk=' + btoa(JSON.stringify([Data.lokal('url'), Data.lokal('kode')])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function diIkon() { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
+  function iphone() { return !diIkon() && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)); }
   function bacaTautan() {
     var m = location.hash.match(/^#masuk=([\w-]+)$/); if (!m) return null;
     history.replaceState(null, '', location.pathname + '#/laporan');
@@ -136,12 +154,13 @@
   }
   function masuk() {
     var d = bacaTautan(); if (!d) return false;
+    if (Data.tersambung() && diIkon()) return false;
     if (Data.tersambung() && Data.lokal('url') === d[0] && Data.lokal('kode') === d[1]) return false;
     function jalan() {
       A.roti('Mengambil data…');
       Data.sambungkan(d[0], d[1]).then(function () {
         var t = Data.hitungan().terakhir; if (t && !Data.hitungan().adaDi(S.bulan)) S.bulan = t;
-        gambar(true); A.roti('Data sudah masuk');
+        gambar(true); A.roti('Data sudah masuk'); if (iphone()) AKSI.pasang();
       }).catch(function (x) { gambar(true); A.roti('Belum bisa masuk: ' + x.message); });
     }
     // Perangkat yang sudah berisi data ditanya dulu, karena isinya akan ikut terkirim ke spreadsheet tujuan.
@@ -175,7 +194,7 @@
   window.addEventListener('online', function () { Data.sync().catch(function () {}); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) Data.sync().catch(function () {}); });
 
-  window.Aplikasi = { lompat: function (b) { if (b !== S.bulan) { S.bulan = b; gambar(true); } } };
+  window.Aplikasi = { iphone: iphone, lompat: function (b) { if (b !== S.bulan) { S.bulan = b; gambar(true); } } };
 
   document.querySelectorAll('.bulan-geser').forEach(function (b, i) { A.pasang(b, A.ikon(i ? 'kanan' : 'kiri')); });
   A.pasang(document.getElementById('keAtur'), A.ikon('atur'));

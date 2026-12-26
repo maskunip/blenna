@@ -154,6 +154,9 @@ dialog::backdrop { background: rgb(43 27 21 / .5); }
 
 /* ---------- pengaturan dan awalan ---------- */
 .atur { padding: 0 0 26px; } .atur h2 { margin-bottom: 8px; } .atur > p { color: var(--kakao-muda); margin-bottom: 12px; font-size: 15px; } .atur form { display: grid; gap: 12px; justify-items: start; } .atur form .isian { width: 100%; }
+.qr { display: block; width: min(72vw, 270px); margin: 4px auto 14px; background: #fff; border-radius: 16px; padding: 14px; }
+.langkah { list-style: decimal; padding: 0 20px 18px 42px; display: grid; gap: 8px; } .langkah + .tombol-baris { padding: 0 20px 20px; }
+input[type=date], input[type=month] { text-align: left; } ::-webkit-date-and-time-value { text-align: left; }
 .atur .bagi { margin: 16px 0 10px; }
 .lipat { background: var(--kertas); border-radius: 14px; margin-bottom: 8px; } .lipat > summary { display: flex; justify-content: space-between; align-items: center; min-height: 50px; padding: 0 14px; font-weight: 600; } .lipat .daftar { border-radius: 0; border-top: 1px solid var(--garis); } .lipat > .tombol { margin: 12px 14px 14px; }
 .awalan { padding-top: 12px; } .awalan p { color: var(--kakao-muda); } .awalan ul { margin-top: 18px; display: grid; gap: 10px; }
