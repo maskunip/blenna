@@ -137,6 +137,111 @@
     f.addEventListener('input', segar); segar();
   }
 
+  // -------------------------------------------------------------- belanja banyak barang sekaligus, manual atau dari foto
+  function beliBanyak(S, foto) {
+    var utama = S.kel.belanja === 'kemasan' ? 'kemasan' : 'bahan', totalStruk = 0;
+    var f = buka('Catat belanja', h`<div class="berdua">${tglInput(tglAwal(S))}${isian('Toko', h`<input name="toko">`)}</div>
+      <button type="button" class="tombol kedua" id="ambilFoto">${A.ikon('foto')}<span>Isi dari foto struk</span></button><p class="kabar" role="status" hidden></p>
+      <div id="barisBeli"></div><button type="button" class="tombol kedua" id="tambahBaris">${A.ikon('tambah')}Tambah barang</button>
+      <dl class="total"><div class="tebal"><dt>Total</dt><dd class="angka" id="tBeli"></dd></div></dl>${kaki(false, 'Simpan belanja')}`, function (v) {
+      var daftar = [], baru = {}, jumlah = 0;
+      f.querySelectorAll('.baris-beli').forEach(function (b, i) {
+        var x = baca(b), ke = 'Baris ' + (i + 1); if (!x.pilih && !x.qty && !x.total && !x.nama) return;
+        if (!x.pilih) throw new Error(ke + ': pilih barangnya.');
+        var kel = x.pilih.split('|')[0], nama = x.pilih.slice(kel.length + 1); jumlah++;
+        if (kel === 'biaya') {
+          if (!x.nama) throw new Error(ke + ': isi nama biayanya.');
+          daftar.push({ tab: 'Biaya', tgl: v.tgl, jenis: 'biaya', nama: x.nama, merk: x.merk || v.toko, qty: x.qty, total: wajibQty(A.tulisan(x.total), ke + ': harga') }); return;
+        }
+        if (nama === BARU) {
+          var k = Hitung.kunci(kel, x.nama);
+          if (!x.nama || !(x.satuan || baru[k])) throw new Error(ke + ': isi nama dan satuan ' + kel + ' baru.');
+          if (!baru[k]) { baru[k] = 1; daftar.push(buatBarang(kel, { namaBaru: x.nama, satuanBaru: x.satuan })); }
+          nama = x.nama;
+        }
+        if (!(x.qty > 0)) throw new Error(ke + ' (' + nama + '): isi jumlahnya.');
+        if (!x.total && !b.dataset.gratis) { b.dataset.gratis = 1; throw new Error(ke + ' (' + nama + '): harganya kosong. Tekan Simpan sekali lagi kalau memang gratis.'); }
+        daftar.push({ tab: 'Pembelian', tgl: v.tgl, kel: kel, nama: nama, merk: x.merk || v.toko, qty: x.qty, total: x.total, cat: '' });
+      });
+      if (!jumlah) throw new Error('Isi minimal satu barang.');
+      return Data.simpan(daftar).then(function () { selesai(v.tgl); return jumlah + ' barang tersimpan'; });
+    });
+    f.closest('dialog').classList.add('lebar');
+    f.closest('dialog').addEventListener('close', function () { this.classList.remove('lebar'); }, { once: true });
+    var kabar = f.querySelector('.kabar'), wadah = f.querySelector('#barisBeli');
+
+    function baca(b) {
+      function a(k) { return b.querySelector('[data-k=' + k + ']').value.trim(); }
+      return { pilih: a('pilih'), nama: a('nama'), satuan: a('satuan'), merk: a('merk'), qty: n(A.baca(a('qty'))), total: n(A.baca(a('total'))) };
+    }
+    function baris(x) {
+      x = x || {}; var d = document.createElement('div'); d.className = 'baris-beli';
+      function grup(kel, label) {
+        return h`<optgroup label="${label}">${barang(kel).map(function (r) { var p = kel + '|' + r.nama; return h`<option value="${p}" ${p === x.pilih ? 'selected' : ''}>${r.nama}</option>`; })}
+          <option value="${kel}|${BARU}" ${x.pilih === kel + '|' + BARU ? 'selected' : ''}>${label} baru…</option></optgroup>`;
+      }
+      var lain = utama === 'bahan' ? 'kemasan' : 'bahan', L = { bahan: 'Bahan', kemasan: 'Kemasan' };
+      A.pasang(d, h`${x.struk && h`<p class="ket struk">Di struk: ${x.struk}</p>`}
+        <label class="b-pilih"><span>Barang</span><select data-k="pilih"><option value="">Pilih barang</option>${grup(utama, L[utama])}${grup(lain, L[lain])}<option value="biaya|" ${x.pilih === 'biaya|' ? 'selected' : ''}>Biaya usaha (alat, ongkir, lainnya)</option></select></label>
+        <button type="button" class="polos" aria-label="Hapus baris">${A.ikon('silang')}</button>
+        <div class="b-baru"><label><span>Nama</span><input data-k="nama" value="${x.nama}"></label><label class="b-satuan"><span>Satuan</span><input data-k="satuan" value="${x.satuan}" autocapitalize="off" placeholder="gram, pcs"></label></div>
+        <label class="b-merk"><span>Merk</span><input data-k="merk" value="${x.merk}"></label>
+        <label><span data-sat>Isi</span><input data-k="qty" data-angka="qty" inputmode="decimal" value="${A.tulisan(x.qty || '')}" placeholder="0"></label>
+        <label><span>Total harga</span><input data-k="total" data-angka="uang" inputmode="numeric" value="${A.tulisan(x.total || '')}" placeholder="0"></label><p class="hint"></p>`);
+      d.querySelector('.polos').onclick = function () { d.remove(); segar(); };
+      wadah.appendChild(d); return d;
+    }
+    function segar() {
+      var t = 0, H = Data.hitungan();
+      wadah.querySelectorAll('.baris-beli').forEach(function (b) {
+        var x = baca(b), kel = x.pilih.split('|')[0], nama = x.pilih.slice(kel.length + 1), baru = nama === BARU, r = H.barang[Hitung.kunci(kel, nama)]; t += x.total;
+        b.querySelector('.b-baru').hidden = !(baru || kel === 'biaya'); b.querySelector('.b-satuan').hidden = !baru;
+        var sat = baru ? x.satuan : r ? r.satuan : ''; b.querySelector('[data-sat]').textContent = kel === 'biaya' ? 'Jumlah' : 'Isi' + (sat ? ' (' + sat + ')' : '');
+        var h1 = x.qty && x.total && kel !== 'biaya' ? x.total / x.qty : 0, lama = r ? Data.hargaStok(kel, nama) : 0, jauh = h1 && lama && (h1 > lama * 2 || h1 < lama / 2);
+        var p = b.querySelector('.hint'); p.classList.toggle('jauh', !!jauh);
+        p.textContent = h1 ? 'Jadi ' + A.hargaSatuan(h1) + '/' + (sat || 'satuan') + (lama ? ', rata-rata sekarang ' + A.hargaSatuan(lama) : '') + (jauh ? '. Beda jauh, cek lagi isi dan harganya.' : '') : '';
+        b.classList.toggle('kurang', !!x.pilih && b.dataset.foto === '1' && (!x.qty && kel !== 'biaya' || !x.total));
+      });
+      f.querySelector('#tBeli').textContent = A.rp(t) + (totalStruk && Math.abs(totalStruk - t) > 1 ? ' (di struk ' + A.rp(totalStruk) + ')' : '');
+    }
+    f.addEventListener('input', segar); f.addEventListener('change', segar);
+    f.querySelector('#tambahBaris').onclick = function () { baris().querySelector('select').focus(); segar(); };
+    baris(); baris(); baris(); segar();
+
+    function kecilkan(file) {
+      return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (g) {
+        var s = Math.min(1, 2000 / Math.max(g.width, g.height)), c = document.createElement('canvas');
+        c.width = Math.round(g.width * s); c.height = Math.round(g.height * s); c.getContext('2d').drawImage(g, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.82).split(',')[1];
+      }, function () { throw new Error('Foto ini tidak bisa dibuka. Coba format JPG atau tangkapan layar'); });
+    }
+    function terapkan(j) {
+      var x = j.hasil, hari = A.hariIni();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(x.tanggal) && x.tanggal <= hari && !isNaN(Date.parse(x.tanggal))) f.elements.tgl.value = x.tanggal;
+      if (x.toko && !f.elements.toko.value) f.elements.toko.value = x.toko;
+      wadah.querySelectorAll('.baris-beli').forEach(function (b) { var y = baca(b); if (!y.pilih && !y.qty && !y.total) b.remove(); });
+      x.item.forEach(function (i) {
+        var kel = ['bahan', 'kemasan', 'biaya'].indexOf(i.kel) < 0 ? 'bahan' : i.kel, r = null;
+        ['bahan', 'kemasan'].forEach(function (k) { if (!r && i.nama) r = barang(k).filter(function (m) { return Hitung.kunci(k, m.nama) === Hitung.kunci(k, i.nama); })[0]; });
+        var d = baris({ pilih: r ? r.kel + '|' + r.nama : kel === 'biaya' ? 'biaya|' : kel + '|' + BARU, nama: r ? '' : i.nama_struk, satuan: r ? '' : i.satuan, merk: i.merk, struk: i.nama_struk, qty: Math.max(0, n(i.jumlah)), total: Math.max(0, Math.round(n(i.total))) });
+        d.dataset.foto = '1';
+      });
+      totalStruk += Math.max(0, n(x.total_bayar)); if (!wadah.children.length) baris(); segar();
+      return x.item.length ? x.item.length + ' barang terbaca' + (j.oleh === 'Claude' ? '' : ' oleh ' + j.oleh) + '. Cek dulu isi dan harganya sebelum disimpan.' : 'Tidak ada barang yang terbaca. Coba foto lebih dekat dan terang, atau isi manual.';
+    }
+    var tombol = f.querySelector('#ambilFoto');
+    function pilihFoto() {
+      var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+      i.onchange = function () {
+        if (!i.files[0]) return; tombol.disabled = true; kabar.hidden = false; kabar.className = 'kabar'; kabar.textContent = 'Membaca foto, biasanya beberapa detik…';
+        kecilkan(i.files[0]).then(Data.bacaFoto).then(function (j) { if (!f.isConnected) return; kabar.textContent = terapkan(j); tombol.querySelector('span').textContent = 'Tambah foto lain'; })
+          .catch(function (e) { kabar.className = 'kabar salah'; kabar.textContent = 'Foto belum terbaca: ' + e.message + '. Anda tetap bisa mengisi manual.'; }).then(function () { tombol.disabled = false; });
+      };
+      i.click();
+    }
+    tombol.onclick = pilihFoto; if (foto) pilihFoto();
+  }
+
   // -------------------------------------------------------------- biaya
   function biaya(S, r) {
     var ada = !!r; r = r || { tgl: tglAwal(S), jenis: 'biaya' };
@@ -280,5 +385,5 @@
     f.addEventListener('change', function (e) { if (e.target.name === 'kel') A.pasang(f.querySelector('#pilihAwal'), isian('Nama', pilihBarang(e.target.value, '', true))); });
   }
 
-  window.Formulir = { jual: jual, beli: beli, biaya: biaya, pakaiBanyak: pakaiBanyak, pakai: pakai, resep: resep, master: master, awal: awal };
+  window.Formulir = { jual: jual, beli: beli, beliBanyak: beliBanyak, biaya: biaya, pakaiBanyak: pakaiBanyak, pakai: pakai, resep: resep, master: master, awal: awal };
 })();

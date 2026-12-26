@@ -40,7 +40,7 @@
     tutup: A.tutupLembar,
     cetak: function () { isi.querySelectorAll('.laporan details').forEach(function (x) { x.open = true; }); window.print(); },
     tambahJual: function () { F.jual(S); }, ubahJual: function (d) { F.jual(S, Data.satu(d.id)); },
-    tambahBeli: function () { F.beli(S); }, ubahBeli: function (d) { F.beli(S, Data.satu(d.id)); },
+    tambahBeli: function () { F.beliBanyak(S); }, fotoBelanja: function () { F.beliBanyak(S, true); }, ubahBeli: function (d) { F.beli(S, Data.satu(d.id)); },
     tambahBiaya: function () { F.biaya(S); }, ubahBiaya: function (d) { F.biaya(S, Data.satu(d.id)); },
     tambahPakai: function () { F.pakaiBanyak(S); }, ubahPakai: function (d) { F.pakai(S, Data.satu(d.id)); },
     tambahResep: function () { F.resep(); }, ubahResep: function (d) { F.resep(Data.resep().filter(function (r) { return r.id === d.id; })[0]); },

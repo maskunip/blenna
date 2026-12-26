@@ -166,7 +166,8 @@
           return h`<li><button type="button" data-aksi="${biaya ? 'ubahBiaya' : 'ubahBeli'}" data-id="${r.id}"><span class="nama">${r.nama}</span>
             <span class="angka">${uang(r.total)}</span><span class="ket">${ket.filter(Boolean).join(', ')}</span></button></li>`;
         })}` : kosong(biaya ? 'Belum ada biaya' : 'Belum ada belanja ' + k, biaya ? 'Gaji, alat, langganan, dan biaya lain di luar bahan dicatat di sini.' : 'Belanja ' + k + ' ' + A.namaBulan(S.bulan) + ' akan muncul di sini.')}
-      ${tombolTambah(biaya ? 'tambahBiaya' : 'tambahBeli', biaya ? 'Catat biaya' : 'Catat belanja ' + k)}`;
+      <div class="melayang ganda"><button type="button" class="tombol kedua" data-aksi="fotoBelanja">${A.ikon('foto')}Foto struk</button>
+        <button type="button" class="tombol" data-aksi="${biaya ? 'tambahBiaya' : 'tambahBeli'}">${A.ikon('tambah')}${biaya ? 'Catat biaya' : 'Catat belanja'}</button></div>`;
   }
   function satuan(r) { var b = Data.hitungan().barang[Hitung.kunci(r.kel, r.nama)]; return b && b.satuan || 'satuan'; }
 

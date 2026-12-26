@@ -232,6 +232,13 @@
       return tulis(d).then(function () { d.forEach(function (r) { semua.set(r.id, r); }); return sync(); });
     });
   }
+  function bacaFoto(gambar) {
+    return panggil(lokal('url'), { kode: lokal('kode'), aksi: 'baca', gambar: gambar, hari: Alat.hariIni(),
+      barang: ambil('Master').map(function (r) { return { kel: r.kel, nama: r.nama, satuan: r.satuan }; }) }).catch(function (e) {
+      if (e.message === 'Perintah tidak dikenal') throw new Error('Kode.gs di spreadsheet perlu diperbarui dulu sebelum foto bisa dibaca');
+      throw e;
+    });
+  }
   function putuskan() {
     ['url', 'kode', 'kursor', 'waktu'].forEach(function (k) { lokal(k, null); });
     status = { jenis: '', pesan: '' }; setStatus();
@@ -240,7 +247,7 @@
   window.Data = {
     TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, resep: resep, catatanResep: catatanResep, hargaStok: hargaStok, atur: atur, hitungan: hitungan,
     simpan: simpan, hapus: hapus, pulihkan: pulihkan, ekspor: ekspor, impor: impor, kosongkan: kosongkan,
-    sync: sync, sambungkan: sambungkan, putuskan: putuskan, tersambung: tersambung,
+    sync: sync, sambungkan: sambungkan, bacaFoto: bacaFoto, putuskan: putuskan, tersambung: tersambung,
     lokal: lokal, belumTerkirim: belumTerkirim,
     status: function () { return status; },
     kosong: function () { var n = 0; semua.forEach(function (r) { if (!r.hapus) n++; }); return n === 0; },

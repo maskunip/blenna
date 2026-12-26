@@ -37,6 +37,14 @@ Kode ada di GitHub. Data ada di HP dan di Google Spreadsheet milik Anda, tidak d
 
 Mengganti kata sandi: di Apps Script buka **Setelan project > Properti skrip**, ubah nilai `KODE`. Pakai minimal 10 karakter. Tidak perlu deployment baru. Jangan pernah menaruh kata sandi di repository ini.
 
+### 4. Foto struk (opsional)
+
+1. Di Apps Script buka **Setelan project > Properti skrip**, tambahkan `CLAUDE_KEY` dan/atau `GEMINI_KEY`. Claude dipakai lebih dulu, Gemini jadi cadangan.
+2. Ganti isi skrip dengan `google-sheet/Kode.gs` terbaru, simpan, lalu jalankan fungsi **tesAI** sekali dan izinkan aksesnya.
+3. **Terapkan > Kelola deployment > Edit > Versi baru > Terapkan**. Alamatnya tetap sama.
+
+Jangan pernah menaruh kunci AI di repository ini.
+
 ## Pakai sehari-hari
 
 | Menu | Untuk apa |

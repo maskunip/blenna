@@ -108,6 +108,7 @@
     opname: '<path d="M6 5h12v16H6zM9 3h6v4H9zM9 14l2 2 4-4"/>',
     atur: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     kiri: '<path d="M15 5l-7 7 7 7"/>', kanan: '<path d="M9 5l7 7-7 7"/>', silang: '<path d="M6 6l12 12M18 6L6 18"/>',
+    foto: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
     tambah: '<path d="M12 5v14M5 12h14"/>', turun: '<path d="M6 9l6 6 6-6"/>'
   };
   function ikon(n) { return new Html('<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true">' + GAMBAR[n] + '</svg>'); }
