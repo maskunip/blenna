@@ -38,7 +38,7 @@ Kode ada di GitHub. Data ada di HP dan di Google Spreadsheet milik Anda, tidak d
 
 Di iPhone, pasang ke layar utama dulu, baru masukkan data atau sambungkan. Aplikasi di layar utama punya penyimpanan yang terpisah dari Safari.
 
-HP kedua cukup langkah 1, 3, dan 4. Datanya turun sendiri dari spreadsheet.
+Untuk perangkat lain: di **Pengaturan > Buat tautan masuk**, salin tautannya, lalu buka di perangkat itu. Datanya langsung masuk. Tautan itu berisi kode akses, jadi jangan disebar atau ditaruh di GitHub.
 
 ## Pakai sehari-hari
 

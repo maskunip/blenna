@@ -48,6 +48,14 @@
     mulaiKosong: function () { S.mulai = true; location.hash = '#/pengaturan'; },
     tekanStatus: function () { if (Data.tersambung()) AKSI.sync(); else location.hash = '#/pengaturan'; },
     sync: function () { Data.sync().then(function () { A.roti('Data sudah sama dengan spreadsheet'); }, function (e) { A.roti('Gagal sinkron: ' + e.message + '. Data tetap aman di HP ini.'); }); },
+    bagikan: function () {
+      var t = location.origin + location.pathname + '#masuk=' + btoa(JSON.stringify([Data.lokal('url'), Data.lokal('kode')])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      A.bukaLembar('Tautan masuk', h`<p class="lembar-teks">Siapa pun yang punya tautan ini bisa melihat dan mengubah semua data. Kirim hanya ke orang yang Anda percaya, jangan ke grup.</p>
+        <div class="tombol-baris"><button type="button" class="tombol" id="salinTautan">Salin tautan</button></div>`);
+      document.getElementById('salinTautan').onclick = function () {
+        navigator.clipboard.writeText(t).then(function () { A.tutupLembar(); A.roti('Tautan tersalin'); }, function () { window.prompt('Salin tautan ini', t); });
+      };
+    },
     putuskan: function () {
       A.tanya('Putuskan spreadsheet?', 'Data tetap ada di HP ini dan di spreadsheet, tetapi tidak saling menyalin lagi.', 'Putuskan').then(function (y) { if (y) { Data.putuskan(); gambar(); } });
     },
@@ -120,6 +128,27 @@
       }).catch(function (x) { b.disabled = false; b.textContent = 'Sambungkan'; A.roti(x.message); if (Data.tersambung()) gambar(); });
     }
   });
+  // Tautan masuk: bagian setelah # tidak pernah dikirim ke server, dan langsung dihapus dari alamat.
+  function bacaTautan() {
+    var m = location.hash.match(/^#masuk=([\w-]+)$/); if (!m) return null;
+    history.replaceState(null, '', location.pathname + '#/laporan');
+    try { var d = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); return typeof d[0] === 'string' && typeof d[1] === 'string' ? d : null; } catch (e) { return null; }
+  }
+  function masuk() {
+    var d = bacaTautan(); if (!d) return false;
+    if (Data.tersambung() && Data.lokal('url') === d[0] && Data.lokal('kode') === d[1]) return false;
+    function jalan() {
+      A.roti('Mengambil data…');
+      Data.sambungkan(d[0], d[1]).then(function () {
+        var t = Data.hitungan().terakhir; if (t && !Data.hitungan().adaDi(S.bulan)) S.bulan = t;
+        gambar(true); A.roti('Data sudah masuk');
+      }).catch(function (x) { gambar(true); A.roti('Belum bisa masuk: ' + x.message); });
+    }
+    // Perangkat yang sudah berisi data ditanya dulu, karena isinya akan ikut terkirim ke spreadsheet tujuan.
+    if (Data.kosong() && !Data.tersambung()) jalan();
+    else A.tanya('Sambungkan ke spreadsheet dari tautan ini?', 'Perangkat ini sudah berisi data. Semua isinya akan dikirim ke spreadsheet pemilik tautan. Lanjutkan hanya kalau tautan ini dari Anda sendiri.', 'Sambungkan').then(function (y) { if (y) jalan(); });
+    return true;
+  }
   function simpanOpname() {
     var d = S.draf[S.bulan] || {}, H = Data.hitungan(), punya = {}, daftar = [];
     Data.ambil('Opname').forEach(function (r) { if (r.bulan === S.bulan) punya[Hitung.kunci(r.kel, r.nama)] = r; });
@@ -140,7 +169,9 @@
   });
   isi.addEventListener('focusout', function () { setTimeout(function () { var a = document.activeElement; if (tunda && !(isi.contains(a) && /INPUT|SELECT/.test(a.tagName))) gambar(); }, 0); });
   Data.saatStatus = status;
-  window.addEventListener('hashchange', function () { gambar(true); });
+  window.addEventListener('hashchange', function () { masuk(); gambar(true); });
+  // Selama aplikasi terbuka, cek perubahan dari perangkat lain setiap menit.
+  setInterval(function () { if (!document.hidden && navigator.onLine !== false) Data.sync().catch(function () {}); }, 60000);
   window.addEventListener('online', function () { Data.sync().catch(function () {}); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) Data.sync().catch(function () {}); });
 
@@ -148,7 +179,7 @@
 
   document.querySelectorAll('.bulan-geser').forEach(function (b, i) { A.pasang(b, A.ikon(i ? 'kanan' : 'kiri')); });
   A.pasang(document.getElementById('keAtur'), A.ikon('atur'));
-  Data.mulai().then(function () { gambar(true); Data.sync().catch(function () {}); }, function () {
+  Data.mulai().then(function () { var m = masuk(); gambar(true); if (!m) Data.sync().catch(function () {}); }, function () {
     A.pasang(isi, h`<div class="kosong"><h2>Penyimpanan tidak tersedia</h2><p>Browser ini memblokir penyimpanan, biasanya karena mode privat. Buka di jendela biasa.</p></div>`);
   });
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(function () {});

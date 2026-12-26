@@ -154,6 +154,7 @@ dialog::backdrop { background: rgb(43 27 21 / .5); }
 
 /* ---------- pengaturan dan awalan ---------- */
 .atur { padding: 0 0 26px; } .atur h2 { margin-bottom: 8px; } .atur > p { color: var(--kakao-muda); margin-bottom: 12px; font-size: 15px; } .atur form { display: grid; gap: 12px; justify-items: start; } .atur form .isian { width: 100%; }
+.atur .bagi { margin: 16px 0 10px; }
 .lipat { background: var(--kertas); border-radius: 14px; margin-bottom: 8px; } .lipat > summary { display: flex; justify-content: space-between; align-items: center; min-height: 50px; padding: 0 14px; font-weight: 600; } .lipat .daftar { border-radius: 0; border-top: 1px solid var(--garis); } .lipat > .tombol { margin: 12px 14px 14px; }
 .awalan { padding-top: 12px; } .awalan p { color: var(--kakao-muda); } .awalan ul { margin-top: 18px; display: grid; gap: 10px; }
 .awalan li > * { display: block; width: 100%; text-align: left; background: var(--kertas); border: 0; border-radius: 14px; padding: 16px 18px; text-decoration: none; color: inherit; } .awalan strong { display: block; font: 650 18px/1.3 var(--judul); } .awalan li span { color: var(--kakao-muda); font-size: 15px; }

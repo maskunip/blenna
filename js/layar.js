@@ -251,7 +251,9 @@
         <button class="tombol kedua">Simpan</button></form></section>
       <section class="atur"><h2>Spreadsheet</h2>
         ${sambung ? h`<p>${st.jenis === 'gagal' ? h`<span class="minus">Gagal sinkron: ${st.pesan}.</span>` : h`Tersambung.`} ${waktu ? 'Terakhir sinkron ' + new Date(waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + '.' : ''}</p>
-          <div class="tombol-baris"><button type="button" class="tombol" data-aksi="sync">Sinkronkan sekarang</button><button type="button" class="tombol kedua" data-aksi="putuskan">Putuskan</button></div>`
+          <div class="tombol-baris"><button type="button" class="tombol" data-aksi="sync">Sinkronkan sekarang</button><button type="button" class="tombol kedua" data-aksi="putuskan">Putuskan</button></div>
+          <p class="bagi">Mau dibuka di perangkat lain? Kirim tautan ini, lalu buka di sana. Langsung masuk tanpa mengisi apa pun.</p>
+          <button type="button" class="tombol kedua" data-aksi="bagikan">Buat tautan masuk</button>`
         : h`<p>Sambungkan supaya data tidak hilang kalau HP rusak, dan bisa dibuka dari HP lain. Cara membuatnya ada di README.</p>
           <form id="formSambung" autocomplete="off"><label class="isian"><span>Alamat Web App</span><input name="url" type="url" inputmode="url" required placeholder="https://script.google.com/macros/s/…/exec"></label>
           <label class="isian"><span>Kode akses</span><input name="kode" required autocapitalize="off" spellcheck="false"></label><button class="tombol">Sambungkan</button></form>`}</section>

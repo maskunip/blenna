@@ -1,0 +1,5 @@
+# File data usaha tidak boleh masuk repository publik
+data-awal*.json
+cadangan-*.json
+*.xlsm
+*.xlsx
