@@ -1,0 +1,87 @@
+# Aplikasi UMKM FnB
+
+Catatan penjualan, belanja, pemakaian, stok, opname, laba rugi, dan neraca untuk usaha makanan rumahan. Dibuka dari browser HP, bisa dipasang seperti aplikasi, dan tetap jalan tanpa internet.
+
+Kode ada di GitHub. Data ada di HP dan di Google Spreadsheet milik Anda, tidak di GitHub.
+
+> **Jangan unggah file data ke repository ini.** File `data-awal-dari-excel.json` dan file cadangan berisi angka usaha dan nama pembeli. Repository publik bisa dibaca siapa saja.
+
+## Pasang (sekali saja, lebih mudah dari komputer)
+
+### 1. Taruh aplikasi di GitHub
+
+1. Buat repository baru di GitHub, misalnya `umkm-fnb`. Pilih **Public**, karena GitHub Pages versi gratis hanya untuk repository publik.
+2. Ekstrak zip, buka foldernya, lalu seret **semua isinya** ke halaman **Add file > Upload files**. `index.html` harus berada di halaman depan repository, bukan di dalam folder lain.
+3. Tekan **Commit changes**.
+4. Buka **Settings > Pages**. Di **Source** pilih **Deploy from a branch**, lalu branch `main` dan folder `/ (root)`. Tekan **Save**.
+5. Tunggu beberapa menit. Alamatnya menjadi `https://NAMA-ANDA.github.io/umkm-fnb/`.
+
+### 2. Buat spreadsheet
+
+1. Buat Google Spreadsheet kosong. Tab dan kolomnya dibuat otomatis.
+2. Buka **Ekstensi > Apps Script**. Hapus isi yang ada, tempel seluruh isi [`google-sheet/Kode.gs`](google-sheet/Kode.gs), lalu simpan.
+3. Pilih fungsi **siapkan** di bagian atas, tekan **Jalankan**, dan izinkan aksesnya. Kalau muncul peringatan aplikasi belum diverifikasi, itu karena skripnya milik Anda sendiri. Pilih **Lanjutan**, lalu buka proyeknya.
+4. **Kode akses** muncul di log eksekusi. Nanti bisa dilihat lagi di spreadsheet lewat menu **Aplikasi UMKM > Lihat kode akses** (muat ulang halaman kalau menunya belum ada).
+5. Tekan **Terapkan > Deployment baru**, pilih jenis **Aplikasi web**, lalu isi:
+   - Jalankan sebagai: **Saya**
+   - Yang memiliki akses: **Siapa saja** (bukan "Siapa saja yang memiliki Akun Google")
+6. Salin **URL aplikasi web** yang berakhiran `/exec`.
+
+"Siapa saja" berarti alamatnya bisa dihubungi tanpa login Google. Data tetap hanya keluar kalau kode aksesnya benar, jadi jangan bagikan kode itu.
+
+### 3. Sambungkan HP
+
+1. Buka alamat aplikasi di HP.
+2. Tekan **Masukkan file data** dan pilih `data-awal-dari-excel.json`. Cukup di satu HP.
+3. Tekan ikon pengaturan di kanan atas. Isi **Alamat Web App** dan **Kode akses**, lalu tekan **Sambungkan**.
+4. Pasang di layar utama. Android (Chrome): menu titik tiga > **Tambahkan ke layar utama**. iPhone (Safari): tombol bagikan > **Tambah ke Layar Utama**.
+
+Di iPhone, pasang ke layar utama dulu, baru masukkan data atau sambungkan. Aplikasi di layar utama punya penyimpanan yang terpisah dari Safari.
+
+HP kedua cukup langkah 1, 3, dan 4. Datanya turun sendiri dari spreadsheet.
+
+## Pakai sehari-hari
+
+| Menu | Untuk apa |
+|---|---|
+| Laporan | Laba rugi dan neraca, sebulan atau setahun |
+| Penjualan | Jumlah, harga, diskon, ongkir, subsidi, potongan, dan kemasan yang terpakai |
+| Belanja | Beli bahan, beli kemasan, dan biaya usaha |
+| Pakai | Bahan yang dipakai setiap produksi |
+| Stok | Stok awal, belanja, dipakai, koreksi, stok akhir, dan harga rata-rata |
+| Opname | Hitungan asli akhir bulan kalau berbeda dari catatan |
+
+Tidak ada langkah tutup bulan. Stok akhir otomatis menjadi stok awal bulan berikutnya, termasuk kalau catatan lama diperbaiki.
+
+## Cara menghitung
+
+- Harga rata-rata = (nilai stok awal + belanja bulan itu) ÷ (jumlah awal + jumlah belanja)
+- Stok akhir = stok awal + belanja − pemakaian, atau hasil opname kalau diisi
+- HPP = nilai stok awal + belanja − nilai stok akhir
+- Laba bersih = omset − HPP − biaya penjualan − biaya usaha
+- Omset = jumlah × harga + ongkir dari pembeli. Harga diisi **sebelum** diskon. Diskon, subsidi ongkir, dan potongan dikurangkan di biaya penjualan.
+- Kas di neraca = kas awal + semua uang masuk − semua uang keluar. Utang dan piutang belum dicatat.
+- Stok minus dinilai Rp0 sampai belanjanya dicatat.
+
+## Hal yang perlu diketahui
+
+- Menghapus catatan sebaiknya dari aplikasi. Baris yang dihapus langsung di spreadsheet tidak ikut terhapus di HP.
+- Mengubah atau menambah baris di spreadsheet boleh. Tanggal ditulis `2026-12-26` atau `26/12/2026`, dan kolom `kel` diisi `bahan` atau `kemasan`.
+- Kalau dua HP mengubah catatan yang sama, perubahan terakhir yang dipakai.
+- Kalau isi `Kode.gs` diperbarui: **Terapkan > Kelola deployment > Edit > Versi baru**. Alamatnya tetap sama.
+
+## Isi repository
+
+```
+index.html              halaman utama
+js/hitung.js            rumus stok, HPP, laba rugi, neraca
+js/data.js              penyimpanan di HP dan sinkronisasi
+js/layar.js             isi tiap menu
+js/formulir.js          lembar isian
+js/alat.js              format angka, tanggal, pesan
+js/aplikasi.js          menu dan tombol
+sw.js                   supaya terbuka tanpa internet
+google-sheet/Kode.gs    ditempel di Apps Script, tidak dipakai GitHub
+```
+
+Huruf Bricolage Grotesque dan Figtree memakai lisensi SIL OFL, lihat `assets/fonts/LISENSI-OFL.txt`.

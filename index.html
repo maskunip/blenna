@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aplikasi UMKM</title>
+<meta name="description" content="Catatan penjualan, stok, HPP, dan laba rugi usaha makanan rumahan.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EEF3E2">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/ikon-192.png">
+<link rel="apple-touch-icon" href="assets/ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UMKM">
+<link rel="stylesheet" href="assets/gaya.css">
+</head>
+<body>
+<div class="rangka">
+  <header class="atas">
+    <div class="atas-baris">
+      <button class="polos bulan-geser" data-aksi="geser" data-n="-1" aria-label="Bulan sebelumnya"></button>
+      <button class="polos bulan-nama" data-aksi="pilihBulan" id="namaBulan"></button>
+      <button class="polos bulan-geser" data-aksi="geser" data-n="1" aria-label="Bulan berikutnya"></button>
+      <span class="renggang"></span>
+      <button class="status" data-aksi="tekanStatus" id="status"></button>
+      <a class="polos gerigi" href="#/pengaturan" aria-label="Pengaturan" id="keAtur"></a>
+    </div>
+  </header>
+  <nav class="menu" id="menu" aria-label="Menu utama"></nav>
+  <main id="isi" tabindex="-1"></main>
+</div>
+<dialog id="lembar"></dialog>
+<div id="roti" role="status" aria-live="polite"></div>
+<noscript>Aplikasi ini membutuhkan JavaScript.</noscript>
+<script src="js/hitung.js"></script>
+<script src="js/data.js"></script>
+<script src="js/alat.js"></script>
+<script src="js/layar.js"></script>
+<script src="js/formulir.js"></script>
+<script src="js/aplikasi.js"></script>
+</body>
+</html>
