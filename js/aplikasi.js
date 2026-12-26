@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var A = Alat, h = A.h, F = Formulir;
-  var MENU = [['laporan', 'Laporan'], ['penjualan', 'Penjualan', 'jual'], ['belanja', 'Belanja'], ['pemakaian', 'Pakai', 'pakai'], ['stok', 'Stok'], ['opname', 'Opname']];
+  var MENU = [['laporan', 'Laporan'], ['penjualan', 'Penjualan', 'jual'], ['belanja', 'Belanja'], ['pemakaian', 'Pakai', 'pakai'], ['stok', 'Stok'], ['opname', 'Opname'], ['resep', 'HPP']];
   var S = { layar: 'laporan', bulan: A.hariIni().slice(0, 7), mode: 'bulan', lap: 'laba', sorot: '', draf: {}, mulai: false,
     kel: { belanja: 'bahan', pemakaian: 'bahan', stok: 'bahan', opname: 'bahan' } };
   var isi = document.getElementById('isi'), tunda = false;
@@ -43,6 +43,7 @@
     tambahBeli: function () { F.beli(S); }, ubahBeli: function (d) { F.beli(S, Data.satu(d.id)); },
     tambahBiaya: function () { F.biaya(S); }, ubahBiaya: function (d) { F.biaya(S, Data.satu(d.id)); },
     tambahPakai: function () { F.pakaiBanyak(S); }, ubahPakai: function (d) { F.pakai(S, Data.satu(d.id)); },
+    tambahResep: function () { F.resep(); }, ubahResep: function (d) { F.resep(Data.resep().filter(function (r) { return r.id === d.id; })[0]); },
     tambahMaster: function (d) { F.master(d.kel); }, ubahMaster: function (d) { F.master(null, Data.satu(d.id)); },
     tambahAwal: function () { F.awal(); }, ubahAwal: function (d) { F.awal(Data.satu(d.id)); },
     mulaiKosong: function () { S.mulai = true; location.hash = '#/pengaturan'; },

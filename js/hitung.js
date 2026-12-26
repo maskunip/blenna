@@ -188,7 +188,28 @@
     r.margin = r.omset ? r.labaBersih / r.omset : 0;
   }
 
-  var api = { hitung: hitung, kunci: kunci, geserBulan: geserBulan, angka: angka };
+  /*
+   * HPP dan harga jual satu resep. hargaStok(kel, nama) memberi harga rata-rata per satuan.
+   * dasar 'jual': margin dihitung dari harga jual. dasar 'hpp': untung ditambahkan di atas HPP.
+   */
+  function hitungResep(r, hargaStok) {
+    var kosong = [];
+    function jumlah(daftar, kel) {
+      return (daftar || []).reduce(function (a, x) {
+        var h = angka(x.harga) || angka(hargaStok(kel, x.nama));
+        if (!h && angka(x.qty)) kosong.push(x.nama);
+        return a + angka(x.qty) * h;
+      }, 0);
+    }
+    var bahan = jumlah(r.bahan, 'bahan'), hasil = angka(r.hasil), lain = angka(r.lain), kemasan = jumlah(r.kemasan, 'kemasan');
+    var hpp = hasil > 0 ? (bahan + lain) / hasil + kemasan : 0, m = angka(r.margin) / 100, bulat = angka(r.bulat);
+    var pas = r.dasar === 'hpp' ? hpp * (1 + m) : m < 1 ? hpp / (1 - m) : 0;
+    var jual = bulat > 0 ? Math.ceil((pas - 1e-6) / bulat) * bulat : Math.ceil(pas - 1e-6);
+    return { bahan: bahan, lain: lain, kemasan: kemasan, hasil: hasil, hpp: hpp, jual: jual, untung: jual - hpp,
+      margin: jual ? (jual - hpp) / jual : 0, markup: hpp ? (jual - hpp) / hpp : 0, tanpaHarga: kosong };
+  }
+
+  var api = { hitungResep: hitungResep, hitung: hitung, kunci: kunci, geserBulan: geserBulan, angka: angka };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.Hitung = api;
 })(typeof window !== 'undefined' ? window : this);

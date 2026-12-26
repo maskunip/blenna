@@ -47,6 +47,7 @@ Mengganti kata sandi: di Apps Script buka **Setelan project > Properti skrip**, 
 | Pakai | Bahan yang dipakai setiap produksi |
 | Stok | Stok awal, belanja, dipakai, koreksi, stok akhir, dan harga rata-rata |
 | Opname | Hitungan asli akhir bulan kalau berbeda dari catatan |
+| HPP | Resep, HPP per pcs, margin, dan harga jual |
 
 Tidak ada langkah tutup bulan. Stok akhir otomatis menjadi stok awal bulan berikutnya, termasuk kalau catatan lama diperbaiki.
 

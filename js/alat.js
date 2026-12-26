@@ -104,6 +104,7 @@
     belanja: '<path d="M4 9h16l-1.6 10H5.600zM8 9l3-5M16 9l-3-5M10 13v3M14 13v3"/>',
     pakai: '<path d="M4 12h16a8 8 0 0 1-5 7.400V21H9v-1.600A8 8 0 0 1 4 12zM13 12l5-8"/>',
     stok: '<path d="M8 3h8v3H8zM7 6h10c1.500 1 2 2.500 2 4v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-8c0-1.500.5-3 2-4zM5 13h14"/>',
+    resep: '<path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
     opname: '<path d="M6 5h12v16H6zM9 3h6v4H9zM9 14l2 2 4-4"/>',
     atur: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     kiri: '<path d="M15 5l-7 7 7 7"/>', kanan: '<path d="M9 5l7 7-7 7"/>', silang: '<path d="M6 6l12 12M18 6L6 18"/>',

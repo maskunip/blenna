@@ -235,6 +235,17 @@
     return s === 0 ? 'Cocok' : (s < 0 ? 'Kurang ' : 'Lebih ') + qty(Math.abs(s)) + ' ' + sat + ' (' + rp(Math.abs(s * harga)) + ')';
   }
 
+  // ==================================================================== hitung hpp
+  function resep() {
+    var d = Data.resep();
+    return h`<h1>Hitung HPP</h1>${d.length ? h`<p class="pengantar">Harga bahan mengikuti harga rata-rata stok terbaru, jadi HPP di sini ikut berubah saat harga belanja berubah.</p>
+      <ul class="daftar">${d.map(function (r) {
+        var x = Hitung.hitungResep(r, Data.hargaStok);
+        return h`<li><button type="button" data-aksi="ubahResep" data-id="${r.id}"><span class="nama">${r.nama}</span><span class="angka tebal">${rp(x.jual)}</span>
+          <span class="ket">HPP ${rp(x.hpp)}, untung ${rp(x.untung)} per pcs (${A.persen(x.margin)})${x.tanpaHarga.length > 0 && h`<br><span class="minus">Belum ada harga: ${x.tanpaHarga.join(', ')}</span>`}</span></button></li>`;
+      })}</ul>` : kosong('Belum ada resep', 'Masukkan bahan satu resep dan jumlah jadinya. HPP per pcs dan harga jualnya langsung terhitung.')}${tombolTambah('tambahResep', 'Tambah resep')}`;
+  }
+
   // ==================================================================== pengaturan
   function pengaturan(S) {
     var sambung = Data.tersambung(), m = Data.ambil('Master'), sa = Data.ambil('StokAwal');
@@ -269,7 +280,7 @@
   }
 
   window.Layar = {
-    laporan: laporan, penjualan: penjualan, belanja: belanja, pemakaian: pemakaian, stok: stok, opname: opname, pengaturan: pengaturan,
+    laporan: laporan, penjualan: penjualan, belanja: belanja, pemakaian: pemakaian, stok: stok, opname: opname, resep: resep, pengaturan: pengaturan,
     awalan: awalan, sorotan: sorotan, teksSelisih: teksSelisih, daftarStok: daftarStok, satuan: satuan, bersihJual: bersihJual
   };
 })();

@@ -72,6 +72,22 @@
     return cacheHitung;
   }
 
+  // ---------- resep ----------
+  // Disimpan sebagai satu sel di tab Pengaturan, jadi skrip di spreadsheet tidak perlu dipasang ulang.
+  function resep() {
+    return ambil('Pengaturan').filter(function (r) { return r.id.indexOf('resep-') === 0; }).map(function (r) {
+      try { var x = JSON.parse(r.nilai); x.id = r.id; return x.nama ? x : null; } catch (e) { return null; }
+    }).filter(Boolean).sort(function (a, b) { return a.nama.localeCompare(b.nama, 'id'); });
+  }
+  function catatanResep(x) {
+    var y = Object.assign({}, x); delete y.id;
+    return { id: x.id || 'resep-' + idBaru(), tab: 'Pengaturan', nilai: JSON.stringify(y) };
+  }
+  function hargaStok(kel, nama) {
+    var H = hitungan(), b = Alat.hariIni().slice(0, 7); if (H.terakhir > b) b = H.terakhir;
+    var s = H.bulan(b).stok[Hitung.kunci(kel, nama)]; return s ? s.harga : 0;
+  }
+
   // ---------- tulis ----------
   function idBaru() {
     var a = new Uint8Array(6); crypto.getRandomValues(a);
@@ -222,7 +238,7 @@
   }
 
   window.Data = {
-    TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, atur: atur, hitungan: hitungan,
+    TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, resep: resep, catatanResep: catatanResep, hargaStok: hargaStok, atur: atur, hitungan: hitungan,
     simpan: simpan, hapus: hapus, pulihkan: pulihkan, ekspor: ekspor, impor: impor, kosongkan: kosongkan,
     sync: sync, sambungkan: sambungkan, putuskan: putuskan, tersambung: tersambung,
     lokal: lokal, belumTerkirim: belumTerkirim,
