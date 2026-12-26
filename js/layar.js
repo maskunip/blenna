@@ -237,7 +237,7 @@
 
   // ==================================================================== pengaturan
   function pengaturan(S) {
-    var sambung = Data.tersambung(), st = Data.status(), waktu = Number(Data.lokal('waktu')), m = Data.ambil('Master'), sa = Data.ambil('StokAwal');
+    var sambung = Data.tersambung(), m = Data.ambil('Master'), sa = Data.ambil('StokAwal');
     function daftarMaster(k) {
       var d = m.filter(function (r) { return r.kel === k; }).sort(function (a, b) { return String(a.nama).localeCompare(b.nama, 'id'); });
       return h`<details class="lipat"><summary><span>${NAMA_KEL[k]}${A.ikon('turun')}</span><span class="ket">${d.length}</span></summary>
@@ -249,14 +249,8 @@
         <label class="isian"><span>Nama usaha</span><input name="nama" value="${Data.atur('nama_usaha')}" placeholder="Nama usaha Anda"></label>
         <label class="isian"><span>Kas awal, sebelum catatan pertama</span><input name="kas" data-angka="uang" inputmode="numeric" value="${A.tulisan(Data.atur('kas_awal'))}" placeholder="0"></label>
         <button class="tombol kedua">Simpan</button></form></section>
-      <section class="atur"><h2>Spreadsheet</h2>
-        ${sambung ? h`<p>${st.jenis === 'gagal' ? h`<span class="minus">Gagal sinkron: ${st.pesan}.</span>` : h`Tersambung.`} ${waktu ? 'Terakhir sinkron ' + new Date(waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + '.' : ''}</p>
-          <div class="tombol-baris"><button type="button" class="tombol" data-aksi="sync">Sinkronkan sekarang</button><button type="button" class="tombol kedua" data-aksi="putuskan">Putuskan</button></div>
-          <p class="bagi">Mau dibuka di HP lain? Pindai kode QR dengan kamera HP itu. Langsung masuk tanpa mengisi apa pun.</p>
-          <button type="button" class="tombol kedua" data-aksi="bagikan">Tampilkan kode QR</button>${Aplikasi.iphone() && h` <button type="button" class="tombol kedua" data-aksi="pasang">Pasang di layar utama</button>`}`
-        : h`<p>Sambungkan supaya data tidak hilang kalau HP rusak, dan bisa dibuka dari HP lain. Cara membuatnya ada di README.</p>
-          <form id="formSambung" autocomplete="off"><label class="isian"><span>Alamat Web App</span><input name="url" type="url" inputmode="url" required placeholder="https://script.google.com/macros/s/…/exec"></label>
-          <label class="isian"><span>Kode akses</span><input name="kode" required autocapitalize="off" spellcheck="false"></label><button class="tombol">Sambungkan</button></form>`}</section>
+      <section class="atur"><h2>Buka di HP lain</h2><p>Pindai kode QR dengan kamera HP itu, langsung masuk.</p>
+        <div class="tombol-baris"><button type="button" class="tombol kedua" data-aksi="bagikan">Tampilkan kode QR</button>${Aplikasi.iphone() && h`<button type="button" class="tombol kedua" data-aksi="pasang">Pasang di layar utama</button>`}</div></section>
       <section class="atur"><h2>Daftar bahan dan kemasan</h2>${daftarMaster('bahan')}${daftarMaster('kemasan')}</section>
       <section class="atur"><h2>Stok awal pertama kali</h2><p>Diisi sekali saja saat mulai memakai aplikasi. Bulan berikutnya terisi sendiri dari stok akhir.</p>
         <details class="lipat"><summary><span>Stok awal${A.ikon('turun')}</span><span class="ket">${sa.length}</span></summary><ul class="daftar">${sa.map(function (r) {
@@ -269,10 +263,9 @@
   }
 
   function awalan() {
-    return h`<section class="awalan"><h1>Mulai mencatat</h1><p>Belum ada data di HP ini. Pilih salah satu.</p>
-      <ul><li><button type="button" data-aksi="impor"><strong>Masukkan file data</strong><span>Untuk data dari Excel lama atau file cadangan.</span></button></li>
-      <li><a href="#/pengaturan"><strong>Sambungkan ke spreadsheet</strong><span>Kalau sudah dipakai di HP lain.</span></a></li>
-      <li><button type="button" data-aksi="mulaiKosong"><strong>Mulai dari kosong</strong><span>Isi daftar bahan dan stok awal sendiri.</span></button></li></ul></section>`;
+    return h`<section class="awalan"><h1>Masuk</h1><p>Cukup sekali di HP ini. Berikutnya langsung terbuka.</p>
+      <form id="formMasuk"><label class="isian"><span>Kata sandi</span><input type="password" name="kode" autocomplete="current-password" autocapitalize="off" spellcheck="false" required></label>
+      <p class="galat" role="alert" hidden></p><button class="tombol">Masuk</button></form></section>`;
   }
 
   window.Layar = {

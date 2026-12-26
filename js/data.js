@@ -168,6 +168,7 @@
       return true;
     }, function (e) {
       berjalan = null;
+      if (e.message === 'Kode akses salah') { lokal('kode', null); status = { jenis: '', pesan: '' }; berubah(); throw e; }
       if (navigator.onLine === false) setStatus('tunggu', 'Menunggu internet'); else setStatus('gagal', e.message);
       throw e;
     });

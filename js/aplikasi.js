@@ -8,9 +8,9 @@
   var isi = document.getElementById('isi'), tunda = false;
 
   function gambar(pindah) {
-    var hs = location.hash.replace('#/', ''), kosong = Data.kosong() && !S.mulai && !Data.tersambung();
+    var hs = location.hash.replace('#/', ''), kosong = !Data.tersambung();
     S.layar = Layar[hs] && (hs === 'pengaturan' || MENU.some(function (m) { return m[0] === hs; })) ? hs : 'laporan';
-    if (kosong && S.layar !== 'pengaturan') A.pasang(isi, Layar.awalan());
+    if (kosong) A.pasang(isi, Layar.awalan());
     else {
       var buka = pindah ? [] : Array.from(isi.querySelectorAll('details'), function (d) { return d.open; });
       A.pasang(isi, Layar[S.layar](S));
@@ -46,7 +46,7 @@
     tambahMaster: function (d) { F.master(d.kel); }, ubahMaster: function (d) { F.master(null, Data.satu(d.id)); },
     tambahAwal: function () { F.awal(); }, ubahAwal: function (d) { F.awal(Data.satu(d.id)); },
     mulaiKosong: function () { S.mulai = true; location.hash = '#/pengaturan'; },
-    tekanStatus: function () { if (Data.tersambung()) AKSI.sync(); else location.hash = '#/pengaturan'; },
+    tekanStatus: function () { if (Data.tersambung()) AKSI.sync(); },
     sync: function () { Data.sync().then(function () { A.roti('Data sudah sama dengan spreadsheet'); }, function (e) { A.roti('Gagal sinkron: ' + e.message + '. Data tetap aman di HP ini.'); }); },
     bagikan: function () {
       var t = tautan(), q = qrcode(0, 'M'); q.addData(t); q.make();
@@ -133,12 +133,11 @@
     if (f.id === 'formUsaha') {
       Data.simpan([{ id: 'nama_usaha', tab: 'Pengaturan', nilai: f.elements.nama.value.trim() }, { id: 'kas_awal', tab: 'Pengaturan', nilai: Hitung.angka(A.baca(f.elements.kas.value)) }]).then(function () { A.roti('Pengaturan tersimpan'); });
     }
-    if (f.id === 'formSambung') {
-      var b = f.querySelector('button'); b.disabled = true; b.textContent = 'Menyambungkan…';
-      Data.sambungkan(f.elements.url.value, f.elements.kode.value).then(function () {
-        var t = Data.hitungan().terakhir; if (t && !Data.hitungan().adaDi(S.bulan)) S.bulan = t;
-        gambar(); A.roti('Tersambung ke spreadsheet');
-      }).catch(function (x) { b.disabled = false; b.textContent = 'Sambungkan'; A.roti(x.message); if (Data.tersambung()) gambar(); });
+    if (f.id === 'formMasuk') {
+      var b = f.querySelector('button'), x = f.querySelector('.galat'); b.disabled = true; b.textContent = 'Mengambil data…'; x.hidden = true;
+      Data.sambungkan(ALAMAT_DATA, f.elements.kode.value).then(function () { document.activeElement.blur(); location.hash = '#/laporan'; gambar(true); }).catch(function (y) {
+        b.disabled = false; b.textContent = 'Masuk'; x.hidden = false; x.textContent = y.message === 'Kode akses salah' ? 'Kata sandi salah.' : y.message;
+      });
     }
   });
   // Tautan masuk: bagian setelah # tidak pernah dikirim ke server, dan langsung dihapus dari alamat.

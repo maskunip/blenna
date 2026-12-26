@@ -29,16 +29,13 @@ Kode ada di GitHub. Data ada di HP dan di Google Spreadsheet milik Anda, tidak d
 
 "Siapa saja" berarti alamatnya bisa dihubungi tanpa login Google. Data tetap hanya keluar kalau kode aksesnya benar, jadi jangan bagikan kode itu.
 
-### 3. Sambungkan HP
+### 3. Masuk dari HP
 
-1. Buka alamat aplikasi di HP.
-2. Tekan **Masukkan file data** dan pilih `data-awal-dari-excel.json`. Cukup di satu HP.
-3. Tekan ikon pengaturan di kanan atas. Isi **Alamat Web App** dan **Kode akses**, lalu tekan **Sambungkan**.
-4. Pasang di layar utama. Android (Chrome): menu titik tiga > **Tambahkan ke layar utama**. iPhone (Safari): tombol bagikan > **Tambah ke Layar Utama**.
+1. Isi alamat `/exec` Anda di `js/setelan.js`.
+2. Buka alamat aplikasi, lalu isi kata sandi (kode akses). Cukup sekali di tiap perangkat.
+3. Data lama dimasukkan lewat **Pengaturan > Masukkan file**, cukup di satu perangkat.
 
-Di iPhone, pasang ke layar utama dulu, baru masukkan data atau sambungkan. Aplikasi di layar utama punya penyimpanan yang terpisah dari Safari.
-
-Untuk perangkat lain: di **Pengaturan > Tampilkan kode QR**, pindai dengan kamera HP itu. Datanya langsung masuk. Di iPhone, ikuti petunjuk pasang yang muncul supaya ikon di layar utama ikut masuk. Kode QR itu berisi kode akses, jadi jangan disebar.
+Mengganti kata sandi: di Apps Script buka **Setelan project > Properti skrip**, ubah nilai `KODE`. Pakai minimal 10 karakter. Tidak perlu deployment baru. Jangan pernah menaruh kata sandi di repository ini.
 
 ## Pakai sehari-hari
 

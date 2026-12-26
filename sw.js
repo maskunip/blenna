@@ -1,9 +1,9 @@
 /* Menyimpan berkas aplikasi supaya tetap terbuka tanpa internet.
    Data usaha tidak disimpan di sini, dan permintaan ke Google tidak disentuh. */
-var NAMA = 'umkm-v3';
+var NAMA = 'umkm-v4';
 var BERKAS = ['./', 'index.html', 'manifest.webmanifest', 'assets/gaya.css',
   'assets/fonts/bricolage.woff2', 'assets/fonts/figtree.woff2', 'assets/ikon-192.png',
-  'js/qr.js', 'js/hitung.js', 'js/data.js', 'js/alat.js', 'js/layar.js', 'js/formulir.js', 'js/aplikasi.js'];
+  'js/setelan.js', 'js/qr.js', 'js/hitung.js', 'js/data.js', 'js/alat.js', 'js/layar.js', 'js/formulir.js', 'js/aplikasi.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(NAMA).then(function (c) { return c.addAll(BERKAS); }).then(function () { return self.skipWaiting(); }));
