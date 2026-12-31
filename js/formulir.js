@@ -172,32 +172,39 @@
 
     function baca(b) {
       function a(k) { return b.querySelector('[data-k=' + k + ']').value.trim(); }
-      return { pilih: a('pilih'), nama: a('nama'), satuan: a('satuan'), merk: a('merk'), qty: n(A.baca(a('qty'))), total: n(A.baca(a('total'))) };
+      var kel = b.dataset.kel, isi = a('nama') || a('qty') || a('total');
+      return { pilih: kel === 'biaya' ? (isi ? 'biaya|' : '') : a('pilih'), nama: a('nama'), satuan: a('satuan'), merk: a('merk'), qty: n(A.baca(a('qty'))), total: n(A.baca(a('total'))) };
     }
     function baris(x) {
-      x = x || {}; var d = document.createElement('div'); d.className = 'baris-beli';
-      function grup(kel, label) {
-        return h`<optgroup label="${label}">${barang(kel).map(function (r) { var p = kel + '|' + r.nama; return h`<option value="${p}" ${p === x.pilih ? 'selected' : ''}>${r.nama}</option>`; })}
-          <option value="${kel}|${BARU}" ${x.pilih === kel + '|' + BARU ? 'selected' : ''}>${label} baru…</option></optgroup>`;
-      }
-      var lain = utama === 'bahan' ? 'kemasan' : 'bahan', L = { bahan: 'Bahan', kemasan: 'Kemasan' };
-      A.pasang(d, h`${x.struk && h`<p class="ket struk">Di struk: ${x.struk}</p>`}
-        <label class="b-pilih"><span>Barang</span><select data-k="pilih"><option value="">Pilih barang</option>${grup(utama, L[utama])}${grup(lain, L[lain])}<option value="biaya|" ${x.pilih === 'biaya|' ? 'selected' : ''}>Biaya usaha (alat, ongkir, lainnya)</option></select></label>
-        <button type="button" class="polos" aria-label="Hapus baris">${A.ikon('silang')}</button>
+      x = x || {}; var d = document.createElement('div'), akhir = wadah.lastElementChild; d.className = 'baris-beli';
+      d.dataset.kel = x.pilih ? x.pilih.split('|')[0] : akhir ? akhir.dataset.kel : utama;
+      A.pasang(d, h`<div class="b-kepala"><div class="pilihan" role="group" aria-label="Masuk ke">${[['bahan', 'Bahan'], ['kemasan', 'Kemasan'], ['biaya', 'Biaya']].map(function (k) { return h`<button type="button" data-ke="${k[0]}">${k[1]}</button>`; })}</div>
+          <button type="button" class="polos" aria-label="Hapus baris">${A.ikon('silang')}</button></div>
+        ${x.struk && h`<p class="ket struk">Di struk: ${x.struk}</p>`}
+        <label class="b-pilih"><span>Barang</span><select data-k="pilih"></select></label>
         <div class="b-baru"><label><span>Nama</span><input data-k="nama" value="${x.nama}"></label><label class="b-satuan"><span>Satuan</span><input data-k="satuan" value="${x.satuan}" autocapitalize="off" placeholder="gram, pcs"></label></div>
         <label class="b-merk"><span>Merk</span><input data-k="merk" value="${x.merk}"></label>
         <label><span data-sat>Isi</span><input data-k="qty" data-angka="qty" inputmode="decimal" value="${A.tulisan(x.qty || '')}" placeholder="0"></label>
         <label><span>Total harga</span><input data-k="total" data-angka="uang" inputmode="numeric" value="${A.tulisan(x.total || '')}" placeholder="0"></label><p class="hint"></p>`);
+      function isiPilihan(nilai) {
+        var kel = d.dataset.kel; if (kel === 'biaya') { A.pasang(d.querySelector('select'), ''); return; }
+        A.pasang(d.querySelector('select'), h`<option value="">Pilih ${kel}</option><option value="${kel}|${BARU}" ${nilai === kel + '|' + BARU ? 'selected' : ''}>Tambah ${kel} baru…</option>
+          ${barang(kel).map(function (r) { var p = kel + '|' + r.nama; return h`<option value="${p}" ${p === nilai ? 'selected' : ''}>${r.nama}</option>`; })}`);
+      }
+      d.querySelectorAll('[data-ke]').forEach(function (t) { t.onclick = function () { if (d.dataset.kel === t.dataset.ke) return; d.dataset.kel = t.dataset.ke; isiPilihan(''); segar(); }; });
+      isiPilihan(x.pilih);
       d.querySelector('.polos').onclick = function () { d.remove(); segar(); };
       wadah.appendChild(d); return d;
     }
     function segar() {
       var t = 0, H = Data.hitungan();
       wadah.querySelectorAll('.baris-beli').forEach(function (b) {
-        var x = baca(b), kel = x.pilih.split('|')[0], nama = x.pilih.slice(kel.length + 1), baru = nama === BARU, r = H.barang[Hitung.kunci(kel, nama)]; t += x.total;
+        var x = baca(b), kel = b.dataset.kel, nama = x.pilih.slice(kel.length + 1), baru = nama === BARU, r = H.barang[Hitung.kunci(kel, nama)]; t += x.total;
+        b.querySelectorAll('[data-ke]').forEach(function (t) { t.setAttribute('aria-pressed', t.dataset.ke === kel); });
+        b.querySelector('.b-pilih').hidden = kel === 'biaya';
         b.querySelector('.b-baru').hidden = !(baru || kel === 'biaya'); b.querySelector('.b-satuan').hidden = !baru;
         var sat = baru ? x.satuan : r ? r.satuan : ''; b.querySelector('[data-sat]').textContent = kel === 'biaya' ? 'Jumlah' : 'Isi' + (sat ? ' (' + sat + ')' : '');
-        var h1 = x.qty && x.total && kel !== 'biaya' ? x.total / x.qty : 0, lama = r ? Data.hargaStok(kel, nama) : 0, jauh = h1 && lama && (h1 > lama * 2 || h1 < lama / 2);
+        var h1 = x.qty && x.total && kel !== 'biaya' ? x.total / x.qty : 0, lama = r ? Data.hargaRata(kel, nama) : 0, jauh = h1 && lama && (h1 > lama * 2 || h1 < lama / 2);
         var p = b.querySelector('.hint'); p.classList.toggle('jauh', !!jauh);
         p.textContent = h1 ? 'Jadi ' + A.hargaSatuan(h1) + '/' + (sat || 'satuan') + (lama ? ', rata-rata sekarang ' + A.hargaSatuan(lama) : '') + (jauh ? '. Beda jauh, cek lagi isi dan harganya.' : '') : '';
         b.classList.toggle('kurang', !!x.pilih && b.dataset.foto === '1' && (!x.qty && kel !== 'biaya' || !x.total));
@@ -205,7 +212,7 @@
       f.querySelector('#tBeli').textContent = A.rp(t) + (totalStruk && Math.abs(totalStruk - t) > 1 ? ' (di struk ' + A.rp(totalStruk) + ')' : '');
     }
     f.addEventListener('input', segar); f.addEventListener('change', segar);
-    f.querySelector('#tambahBaris').onclick = function () { baris().querySelector('select').focus(); segar(); };
+    f.querySelector('#tambahBaris').onclick = function () { baris(); segar(); wadah.lastElementChild.scrollIntoView({ block: 'center' }); };
     baris(); baris(); baris(); segar();
 
     function kecilkan(file) {
@@ -311,7 +318,11 @@
       if (x.dasar === 'jual' && x.margin >= 100) throw new Error('Margin dari harga jual harus di bawah 100%.');
       t = Data.hppResep(x).tanpaHarga;
       if (t.length) throw new Error('Isi harga untuk ' + t.join(', ') + '.');
-      return Data.simpan(Data.catatanResep(x)).then(function () { return 'Resep tersimpan'; });
+      var daftar = [];
+      ['bahan', 'kemasan'].forEach(function (kel) { x[kel].forEach(function (y) {
+        if (y.harga && !y.tetap) { daftar.push(Data.catatanAcuan(kel, y.nama, y.harga)); y.harga = 0; }   // berlaku untuk semua resep
+      }); });
+      return Data.simpan(daftar.concat(Data.catatanResep(x))).then(function () { return 'Resep tersimpan'; });
     }, function () {
       var p = Data.pemakaiResep(r.id); if (!p.length) return r.id;
       A.roti(r.nama + ' dipakai di ' + p[0].nama + ', jadi tidak bisa dihapus'); return null;
@@ -336,7 +347,9 @@
       }).filter(function (y) { return y.id && y.qty; });
       ['bahan', 'kemasan'].forEach(function (kel) {
         x[kel] = Array.from(f.querySelectorAll('[data-daftar=' + kel + '] .baris-resep'), function (b) {
-          return { nama: b.querySelector('select').value, qty: n(A.baca(b.querySelector('.q').value)), harga: n(A.baca(b.querySelector('.h').value)) };
+          var y = { nama: b.querySelector('select').value, qty: n(A.baca(b.querySelector('.q').value)), harga: n(A.baca(b.querySelector('.h').value)) };
+          if (y.harga && y.nama && Data.hargaRata(kel, y.nama)) y.tetap = 1;
+          return y;
         }).filter(function (y) { return y.nama && y.qty; });
       });
       return x;
@@ -344,14 +357,14 @@
     function baris(kel, x) {
       var d = document.createElement('div'); d.className = 'baris-resep';
       A.pasang(d, h`<div class="baris-barang">${pilihBarang(kel, x && x.nama, true)}<input class="q" data-angka="qty" inputmode="decimal" value="${x ? A.tulisan(x.qty) : ''}" placeholder="0" aria-label="Jumlah ${kel}"><button type="button" class="polos" aria-label="Hapus baris">${A.ikon('silang')}</button></div>
-        <div class="harga-baris"><span class="ket"></span><button type="button" class="tautan">Ubah harga</button><input class="h" data-angka="qty" inputmode="decimal" value="${x && x.harga ? A.tulisan(x.harga) : ''}" placeholder="Harga per satuan" aria-label="Harga per satuan"></div>`);
+        <div class="harga-baris"><span class="ket"></span><button type="button" class="tautan">Ubah harga</button><input class="h" data-angka="qty" inputmode="decimal" value="${x && x.harga ? A.tulisan(x.harga) : ''}" placeholder="Rp per satuan" aria-label="Harga per satuan"></div>`);
       var s = d.querySelector('select'); s.required = false; s.name = ''; s.setAttribute('aria-label', 'Nama ' + kel);
       d.querySelector('.polos').onclick = function () { d.remove(); segar(); };
       d.querySelector('.tautan').onclick = function () {
         if (d.dataset.manual) { delete d.dataset.manual; d.querySelector('.h').value = ''; segar(); return; }
         d.dataset.manual = 1; segar(); d.querySelector('.h').focus();
       };
-      if (x && x.harga) d.dataset.manual = 1;
+      if (x && x.tetap) d.dataset.manual = 1; else d.querySelector('.h').value = '';
       f.querySelector('[data-daftar=' + kel + ']').appendChild(d);
     }
     function segar() {
@@ -363,11 +376,11 @@
       });
       f.querySelectorAll('.baris-resep').forEach(function (d) {
         var kel = d.parentNode.dataset.daftar, nama = d.querySelector('select').value, b = Data.hitungan().barang[Hitung.kunci(kel, nama)], sat = b && b.satuan || 'satuan';
-        var oto = nama ? Data.hargaStok(kel, nama) : 0, h1 = n(A.baca(d.querySelector('.h').value)), pakai = h1 || oto, q = n(A.baca(d.querySelector('.q').value));
+        var rata = nama ? Data.hargaRata(kel, nama) : 0, oto = rata || (nama ? Data.acuan(kel, nama) : 0), h1 = n(A.baca(d.querySelector('.h').value)), pakai = h1 || oto, q = n(A.baca(d.querySelector('.q').value));
         var tampil = !!nama && (!oto || !!d.dataset.manual);
         d.querySelector('.harga-baris').hidden = !nama; d.querySelector('.h').hidden = !tampil; d.querySelector('.tautan').hidden = !oto;
-        d.querySelector('.tautan').textContent = d.dataset.manual ? 'Ikuti harga stok' : 'Ubah harga';
-        d.querySelector('.ket').textContent = !pakai ? 'Belum ada harga per ' + sat : A.hargaSatuan(pakai) + '/' + sat + (q ? ' = ' + A.rp(q * pakai) : '');
+        d.querySelector('.tautan').textContent = !d.dataset.manual ? 'Ubah harga' : rata ? 'Ikuti harga stok' : 'Batal';
+        d.querySelector('.ket').textContent = !pakai ? 'Belum pernah ada harga beli. Isi sekali, berlaku di semua resep.' : A.hargaSatuan(pakai) + '/' + sat + (q ? ' = ' + A.rp(q * pakai) : '') + (rata || h1 ? '' : ' (harga acuan)');
       });
       var x = Data.hppResep(baca()), el = f.querySelector('.hasil-resep');
       if (!x.hasil || !x.hpp) { A.pasang(el, h`<p>Isi jumlah jadi dan bahannya untuk melihat harga jual.</p>`); return; }
@@ -396,7 +409,7 @@
     }, []) : [];
     var diResep = ada ? Data.resep().filter(function (x) { return (x[kel] || []).some(function (y) { return Hitung.kunci(kel, y.nama) === kunciLama; }); }) : [];
     buka((ada ? 'Ubah ' : 'Tambah ') + kel, h`${isian('Nama', h`<input name="nama" value="${r.nama}" required>`, ada && dipakai.length ? 'Nama ikut berubah di ' + dipakai.length + ' catatan.' : '')}
-      ${isian('Satuan', h`<input name="satuan" value="${r.satuan}" list="satuan2" autocapitalize="off" required placeholder="gram, pcs, butir">`)}${usulan('satuan2', ['gram', 'ml', 'butir', 'pcs', 'lembar'])}${kaki(ada)}`, function (v) {
+      ${isian('Satuan', h`<input name="satuan" value="${r.satuan}" list="satuan2" autocapitalize="off" required placeholder="gram, pcs, butir">`)}${isian('Harga acuan per satuan', h`<input name="acuan" data-angka="qty" inputmode="decimal" value="${ada ? A.tulisan(Data.acuan(kel, r.nama) || '') : ''}" placeholder="0">`, 'Untuk hitung HPP resep kalau barang ini belum pernah dibeli dengan harga.')}${usulan('satuan2', ['gram', 'ml', 'butir', 'pcs', 'lembar'])}${kaki(ada)}`, function (v) {
       var k = Hitung.kunci(kel, v.nama);
       if (Data.ambil('Master').some(function (x) { return x.id !== r.id && Hitung.kunci(x.kel, x.nama) === k; })) throw new Error(v.nama + ' sudah ada di daftar.');
       var daftar = [Object.assign({}, r, { tab: 'Master', kel: kel, nama: v.nama, satuan: v.satuan })];
@@ -404,6 +417,9 @@
       if (ada && r.nama !== v.nama) diResep.forEach(function (x) {
         x[kel].forEach(function (y) { if (Hitung.kunci(kel, y.nama) === kunciLama) y.nama = v.nama; }); daftar.push(Data.catatanResep(x));
       });
+      var ac = n(A.baca(v.acuan)), lamaAc = ada ? Data.acuan(kel, r.nama) : 0, ganti = ada && Hitung.kunci(kel, r.nama) !== k;
+      if (ac !== lamaAc || ganti && ac) daftar.push(Data.catatanAcuan(kel, v.nama, ac));
+      if (ganti && lamaAc) daftar.push(Data.catatanAcuan(kel, r.nama, 0));
       return Data.simpan(daftar).then(function () { return v.nama + ' tersimpan'; });
     }, function () {
       if (diResep.length) { A.roti(r.nama + ' dipakai di resep ' + diResep[0].nama + ', jadi tidak bisa dihapus'); return null; }

@@ -206,7 +206,7 @@
     }, 0);
     function jumlah(daftar, kel) {
       return (daftar || []).reduce(function (a, x) {
-        var h = angka(x.harga) || angka(hargaStok(kel, x.nama));
+        var h = x.tetap ? angka(x.harga) : angka(hargaStok(kel, x.nama)) || angka(x.harga);
         if (!h && angka(x.qty)) kosong.push(x.nama);
         return a + angka(x.qty) * h;
       }, 0);

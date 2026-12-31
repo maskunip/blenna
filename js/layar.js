@@ -200,7 +200,7 @@
         <div><dt>Stok akhir</dt><dd class="angka">${rp(r.akhir)}</dd></div></dl>
       ${aktif.length ? h`<ul class="daftar stok">${aktif.map(function (s) {
         return h`<li><details><summary><span class="nama">${s.nama}</span><span class="angka ${s.akhir < 0 ? 'minus' : ''}">${qty(s.akhir)} ${s.satuan}</span>
-          <span class="ket">rata-rata ${A.hargaSatuan(s.harga)}/${s.satuan || 'satuan'}</span><span class="ket angka">${rp(s.nilai)}</span></summary>
+          <span class="ket">${s.harga ? 'rata-rata ' + A.hargaSatuan(s.harga) + '/' + (s.satuan || 'satuan') : 'belum ada harga beli'}</span><span class="ket angka">${rp(s.nilai)}</span></summary>
           <dl class="anak">${gerak('Stok awal', s.awal, s.nilaiAwal)}${gerak('Belanja', s.beli, s.nilaiBeli)}${gerak('Dipakai', -s.pakai, -s.pakai * s.harga)}
           ${s.selisih !== 0 && gerak('Koreksi opname', s.selisih, s.nilaiSelisih)}${gerak('Stok akhir', s.akhir, s.nilai, 'tebal')}</dl></details></li>`;
       })}</ul>` : kosong('Belum ada stok ' + k, 'Isi stok awal di Pengaturan, atau catat belanja.', h`<a class="tombol kedua" href="#/pengaturan">Buka Pengaturan</a>`)}
@@ -242,7 +242,7 @@
     d.forEach(function (r) { (r.komponen || []).forEach(function (k) { dipakai[k.id] = 1; }); });
     function kartu(r) {
       var x = Data.hppResep(r), sat = r.satuanHasil || 'pcs', dasar = !!dipakai[r.id] || !r.margin;
-      var tetap = (r.bahan || []).concat(r.kemasan || []).filter(function (b) { return b.harga; }).length;
+      var tetap = (r.bahan || []).concat(r.kemasan || []).filter(function (b) { return b.tetap; }).length;
       return h`<li><button type="button" data-aksi="ubahResep" data-id="${r.id}"><span class="nama">${r.nama}</span><span class="angka tebal">${dasar ? A.hargaSatuan(x.hpp) + '/' + sat : rp(x.jual)}</span>
         <span class="ket">${dasar ? 'HPP. Satu resep jadi ' + qty(n(r.hasil)) + ' ' + sat : 'HPP ' + A.hargaSatuan(x.hpp) + ', untung ' + A.hargaSatuan(x.untung) + ' per ' + sat + ' (' + A.persen(x.margin) + ')'}
         ${x.rincian.length > 0 && h`<br>${x.rincian.map(function (k) { return k.nama + ' ' + qty(k.qty) + ' ' + k.satuan; }).join(', ')}`}
