@@ -192,8 +192,18 @@
    * HPP dan harga jual satu resep. hargaStok(kel, nama) memberi harga rata-rata per satuan.
    * dasar 'jual': margin dihitung dari harga jual. dasar 'hpp': untung ditambahkan di atas HPP.
    */
-  function hitungResep(r, hargaStok) {
-    var kosong = [];
+  // cariResep(id) memberi resep lain yang dipakai di dalam resep ini. Nilainya HPP, bukan harga jual.
+  function hitungResep(r, hargaStok, cariResep, jejak) {
+    var kosong = [], rincian = [];
+    jejak = (jejak || []).concat(r.id || []);
+    var olahan = (r.komponen || []).reduce(function (a, k) {
+      var x = cariResep && jejak.indexOf(k.id) < 0 ? cariResep(k.id) : null, y = x && hitungResep(x, hargaStok, cariResep, jejak);
+      if (!y || !y.hpp) kosong.push(x ? x.nama : k.nama || 'resep yang terhapus');
+      if (y) y.tanpaHarga.forEach(function (t) { if (kosong.indexOf(t) < 0) kosong.push(t); });
+      var nilai = y ? angka(k.qty) * y.hpp : 0;
+      rincian.push({ nama: x ? x.nama : k.nama, qty: angka(k.qty), satuan: x && x.satuanHasil || 'pcs', nilai: nilai });
+      return a + nilai;
+    }, 0);
     function jumlah(daftar, kel) {
       return (daftar || []).reduce(function (a, x) {
         var h = angka(x.harga) || angka(hargaStok(kel, x.nama));
@@ -202,10 +212,10 @@
       }, 0);
     }
     var bahan = jumlah(r.bahan, 'bahan'), hasil = angka(r.hasil), lain = angka(r.lain), kemasan = jumlah(r.kemasan, 'kemasan');
-    var hpp = hasil > 0 ? (bahan + lain) / hasil + kemasan : 0, m = angka(r.margin) / 100, bulat = angka(r.bulat);
+    var hpp = hasil > 0 ? (olahan + bahan + lain) / hasil + kemasan : 0, m = angka(r.margin) / 100, bulat = angka(r.bulat);
     var pas = r.dasar === 'hpp' ? hpp * (1 + m) : m < 1 ? hpp / (1 - m) : 0;
     var jual = bulat > 0 ? Math.ceil((pas - 1e-6) / bulat) * bulat : Math.ceil(pas - 1e-6);
-    return { bahan: bahan, lain: lain, kemasan: kemasan, hasil: hasil, hpp: hpp, jual: jual, untung: jual - hpp,
+    return { olahan: olahan, rincian: rincian, bahan: bahan, lain: lain, kemasan: kemasan, hasil: hasil, hpp: hpp, jual: jual, untung: jual - hpp,
       margin: jual ? (jual - hpp) / jual : 0, markup: hpp ? (jual - hpp) / hpp : 0, tanpaHarga: kosong };
   }
 

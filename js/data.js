@@ -83,6 +83,14 @@
     var y = Object.assign({}, x); delete y.id;
     return { id: x.id || 'resep-' + idBaru(), tab: 'Pengaturan', nilai: JSON.stringify(y) };
   }
+  // HPP selalu dihitung ulang dari harga stok saat ini, tidak pernah disimpan.
+  function hppResep(x) {
+    var peta = {}; resep().forEach(function (r) { peta[r.id] = r; });
+    return Hitung.hitungResep(x, hargaStok, function (id) { return peta[id]; });
+  }
+  function pemakaiResep(id) {
+    return resep().filter(function (r) { return (r.komponen || []).some(function (k) { return k.id === id; }); });
+  }
   function hargaStok(kel, nama) {
     var H = hitungan(), b = Alat.hariIni().slice(0, 7); if (H.terakhir > b) b = H.terakhir;
     var s = H.bulan(b).stok[Hitung.kunci(kel, nama)]; return s ? s.harga : 0;
@@ -245,7 +253,7 @@
   }
 
   window.Data = {
-    TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, resep: resep, catatanResep: catatanResep, hargaStok: hargaStok, atur: atur, hitungan: hitungan,
+    TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, resep: resep, catatanResep: catatanResep, hargaStok: hargaStok, hppResep: hppResep, pemakaiResep: pemakaiResep, atur: atur, hitungan: hitungan,
     simpan: simpan, hapus: hapus, pulihkan: pulihkan, ekspor: ekspor, impor: impor, kosongkan: kosongkan,
     sync: sync, sambungkan: sambungkan, bacaFoto: bacaFoto, putuskan: putuskan, tersambung: tersambung,
     lokal: lokal, belumTerkirim: belumTerkirim,

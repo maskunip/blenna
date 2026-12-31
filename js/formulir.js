@@ -285,30 +285,55 @@
   }
 
   // -------------------------------------------------------------- resep, hpp, dan harga jual
-  function resep(r) {
-    var ada = !!r; r = r || { hasil: '', margin: 40, dasar: 'jual', bulat: 500, bahan: [], kemasan: [] };
+  var SATUAN = ['pcs', 'gram', 'ml', 'loyang', 'box', 'toples', 'cup', 'porsi'], LAIN = '__lain__';
+  function resep(r, gabung) {
+    var ada = !!r; r = r || { hasil: gabung ? 1 : '', margin: 40, dasar: 'jual', bulat: 500, komponen: [], bahan: [], kemasan: [] };
+    var sat0 = r.satuanHasil || 'pcs', bakuan = SATUAN.indexOf(sat0) >= 0, semua = Data.resep(), peta = {};
+    semua.forEach(function (x) { peta[x.id] = x; });
+    // Resep yang sudah memuat resep ini tidak boleh dipilih, supaya tidak berputar.
+    function memuat(x) { return !!r.id && (x.id === r.id || (x.komponen || []).some(function (k) { return peta[k.id] && memuat(peta[k.id]); })); }
+    var bisa = semua.filter(function (x) { return !memuat(x); });
     function radio(nama, pilih, d) { return d.map(function (j) { return h`<label><input type="radio" name="${nama}" value="${j[0]}" ${String(pilih) === String(j[0]) ? 'checked' : ''}><span>${j[1]}</span></label>`; }); }
-    var f = buka(ada ? 'Ubah resep' : 'Resep baru', h`${isian('Nama produk', h`<input name="nama" value="${r.nama}" required placeholder="Misalnya: cookies matcha">`)}
-      ${isian('Satu resep jadi berapa pcs', qtyInput('hasil', r.hasil, true))}
+    var f = buka(ada ? 'Ubah resep' : gabung ? 'Produk dari gabungan resep' : 'Resep baru', h`${isian('Nama produk', h`<input name="nama" value="${r.nama}" required placeholder="Misalnya: cookies matcha">`)}
+      <div class="berdua">${isian('Satu resep jadi', qtyInput('hasil', r.hasil, true))}${isian('Satuan', h`<select name="satuanHasil">${SATUAN.map(function (s) { return h`<option ${s === sat0 ? 'selected' : ''}>${s}</option>`; })}<option value="${LAIN}" ${bakuan ? '' : 'selected'}>Lainnya…</option></select>`)}</div>
+      <label class="isian" id="satuanLain" hidden><span>Nama satuan</span><input name="satuanLain" value="${bakuan ? '' : sat0}" autocapitalize="off" placeholder="Misalnya: slice"></label>
+      ${(bisa.length > 0 || (r.komponen || []).length > 0) && h`<section class="blok"><h3>Resep lain yang dipakai</h3><p class="hint">Misalnya crust 50 gram dan adonan 1 pcs. Yang dihitung HPP-nya.</p><div data-olahan></div><button type="button" class="tombol kedua" id="tambahOlahan">Tambah resep lain</button></section>`}
       <section class="blok"><h3>Bahan untuk satu resep</h3><div data-daftar="bahan"></div><button type="button" class="tombol kedua" data-tambah="bahan">Tambah bahan</button></section>
-      <section class="blok"><h3>Kemasan untuk satu pcs</h3><p class="hint">Kalau satu box untuk 5 pcs, isi 0,2.</p><div data-daftar="kemasan"></div><button type="button" class="tombol kedua" data-tambah="kemasan">Tambah kemasan</button></section>
+      <section class="blok"><h3>Kemasan untuk satu <span data-sat>pcs</span></h3><p class="hint">Kalau satu box untuk 5 <span data-sat>pcs</span>, isi 0,2.</p><div data-daftar="kemasan"></div><button type="button" class="tombol kedua" data-tambah="kemasan">Tambah kemasan</button></section>
       ${isian('Biaya lain satu resep', uangInput('lain', r.lain), 'Gas, listrik, tenaga. Boleh kosong.')}
-      ${isian('Margin yang diinginkan (%)', qtyInput('margin', r.margin, true))}
+      ${isian('Margin yang diinginkan (%)', qtyInput('margin', r.margin), 'Boleh kosong untuk resep yang tidak dijual sendiri.')}
       <fieldset class="keping"><legend>Persen dihitung dari</legend>${radio('dasar', r.dasar || 'jual', [['jual', 'Harga jual'], ['hpp', 'HPP']])}</fieldset>
       <fieldset class="keping"><legend>Bulatkan harga ke atas</legend>${radio('bulat', r.bulat, [[0, 'Tidak'], [500, 'Rp500'], [1000, 'Rp1.000']])}</fieldset>
       <div class="hasil-resep" aria-live="polite"></div>${kaki(ada)}`, function (v) {
       var x = baca(), t; wajibQty(v.hasil, 'Jumlah jadi');
-      if (!x.bahan.length) throw new Error('Isi minimal satu bahan.');
+      if (!x.satuanHasil) throw new Error('Isi nama satuannya.');
+      if (!x.bahan.length && !x.komponen.length) throw new Error('Isi minimal satu bahan atau satu resep.');
       if (x.dasar === 'jual' && x.margin >= 100) throw new Error('Margin dari harga jual harus di bawah 100%.');
-      t = Hitung.hitungResep(x, Data.hargaStok).tanpaHarga;
+      t = Data.hppResep(x).tanpaHarga;
       if (t.length) throw new Error('Isi harga untuk ' + t.join(', ') + '.');
       return Data.simpan(Data.catatanResep(x)).then(function () { return 'Resep tersimpan'; });
-    }, function () { return r.id; });
+    }, function () {
+      var p = Data.pemakaiResep(r.id); if (!p.length) return r.id;
+      A.roti(r.nama + ' dipakai di ' + p[0].nama + ', jadi tidak bisa dihapus'); return null;
+    });
 
+    function satuanKini() { var s = f.elements.satuanHasil.value; return s === LAIN ? f.elements.satuanLain.value.trim() : s; }
+    function olahan(x) {
+      var d = document.createElement('div'), hilang = x && x.id && !peta[x.id]; d.className = 'baris-olahan';
+      A.pasang(d, h`<div class="baris-barang"><select aria-label="Resep lain"><option value="">Pilih resep</option>${hilang && h`<option value="${x.id}" selected>${x.nama || 'Resep'} (terhapus)</option>`}
+        ${bisa.map(function (b) { return h`<option value="${b.id}" ${x && x.id === b.id ? 'selected' : ''}>${b.nama}</option>`; })}</select>
+        <input class="q" data-angka="qty" inputmode="decimal" value="${x ? A.tulisan(x.qty) : ''}" placeholder="0" aria-label="Jumlah resep"><button type="button" class="polos" aria-label="Hapus baris">${A.ikon('silang')}</button></div><p class="ket"></p>`);
+      d.querySelector('.polos').onclick = function () { d.remove(); segar(); };
+      f.querySelector('[data-olahan]').appendChild(d);
+    }
     function baca() {
       var x = { nama: f.elements.nama.value.trim(), hasil: n(A.baca(f.elements.hasil.value)), lain: n(A.baca(f.elements.lain.value)), margin: n(A.baca(f.elements.margin.value)),
         dasar: f.elements.dasar.value, bulat: n(f.elements.bulat.value) };
       if (r.id) x.id = r.id;
+      x.satuanHasil = satuanKini();
+      x.komponen = Array.from(f.querySelectorAll('.baris-olahan'), function (b) {
+        var id = b.querySelector('select').value; return { id: id, nama: peta[id] ? peta[id].nama : '', qty: n(A.baca(b.querySelector('.q').value)) };
+      }).filter(function (y) { return y.id && y.qty; });
       ['bahan', 'kemasan'].forEach(function (kel) {
         x[kel] = Array.from(f.querySelectorAll('[data-daftar=' + kel + '] .baris-resep'), function (b) {
           return { nama: b.querySelector('select').value, qty: n(A.baca(b.querySelector('.q').value)), harga: n(A.baca(b.querySelector('.h').value)) };
@@ -322,30 +347,43 @@
         <div class="harga-baris"><span class="ket"></span><button type="button" class="tautan">Ubah harga</button><input class="h" data-angka="qty" inputmode="decimal" value="${x && x.harga ? A.tulisan(x.harga) : ''}" placeholder="Harga per satuan" aria-label="Harga per satuan"></div>`);
       var s = d.querySelector('select'); s.required = false; s.name = ''; s.setAttribute('aria-label', 'Nama ' + kel);
       d.querySelector('.polos').onclick = function () { d.remove(); segar(); };
-      d.querySelector('.tautan').onclick = function () { d.dataset.manual = 1; segar(); d.querySelector('.h').focus(); };
+      d.querySelector('.tautan').onclick = function () {
+        if (d.dataset.manual) { delete d.dataset.manual; d.querySelector('.h').value = ''; segar(); return; }
+        d.dataset.manual = 1; segar(); d.querySelector('.h').focus();
+      };
       if (x && x.harga) d.dataset.manual = 1;
       f.querySelector('[data-daftar=' + kel + ']').appendChild(d);
     }
     function segar() {
+      var sat = satuanKini() || 'satuan'; f.querySelector('#satuanLain').hidden = f.elements.satuanHasil.value !== LAIN;
+      f.querySelectorAll('[data-sat]').forEach(function (e) { e.textContent = sat; });
+      f.querySelectorAll('.baris-olahan').forEach(function (d) {
+        var x = peta[d.querySelector('select').value], q = n(A.baca(d.querySelector('.q').value)), s = x && x.satuanHasil || 'pcs', y = x && Data.hppResep(x);
+        d.querySelector('.ket').textContent = !x ? '' : A.hargaSatuan(y.hpp) + '/' + s + (q ? ' x ' + A.qty(q) + ' ' + s + ' = ' + A.rp(q * y.hpp) : '. Isi berapa ' + s + '.');
+      });
       f.querySelectorAll('.baris-resep').forEach(function (d) {
         var kel = d.parentNode.dataset.daftar, nama = d.querySelector('select').value, b = Data.hitungan().barang[Hitung.kunci(kel, nama)], sat = b && b.satuan || 'satuan';
         var oto = nama ? Data.hargaStok(kel, nama) : 0, h1 = n(A.baca(d.querySelector('.h').value)), pakai = h1 || oto, q = n(A.baca(d.querySelector('.q').value));
         var tampil = !!nama && (!oto || !!d.dataset.manual);
-        d.querySelector('.harga-baris').hidden = !nama; d.querySelector('.h').hidden = !tampil; d.querySelector('.tautan').hidden = tampil;
+        d.querySelector('.harga-baris').hidden = !nama; d.querySelector('.h').hidden = !tampil; d.querySelector('.tautan').hidden = !oto;
+        d.querySelector('.tautan').textContent = d.dataset.manual ? 'Ikuti harga stok' : 'Ubah harga';
         d.querySelector('.ket').textContent = !pakai ? 'Belum ada harga per ' + sat : A.hargaSatuan(pakai) + '/' + sat + (q ? ' = ' + A.rp(q * pakai) : '');
       });
-      var x = Hitung.hitungResep(baca(), Data.hargaStok), el = f.querySelector('.hasil-resep');
+      var x = Data.hppResep(baca()), el = f.querySelector('.hasil-resep');
       if (!x.hasil || !x.hpp) { A.pasang(el, h`<p>Isi jumlah jadi dan bahannya untuk melihat harga jual.</p>`); return; }
-      A.pasang(el, h`<dl><div><dt>Bahan${x.lain ? ' dan biaya lain' : ''}</dt><dd class="angka">${A.rp((x.bahan + x.lain) / x.hasil)}</dd></div>
-        <div><dt>Kemasan</dt><dd class="angka">${A.rp(x.kemasan)}</dd></div><div class="garis"><dt>HPP per pcs</dt><dd class="angka">${A.rp(x.hpp)}</dd></div>
+      A.pasang(el, h`<dl>${x.rincian.map(function (k) { return h`<div><dt>${k.nama}, ${A.qty(k.qty)} ${k.satuan}</dt><dd class="angka">${A.hargaSatuan(k.nilai / x.hasil)}</dd></div>`; })}
+        ${x.bahan + x.lain > 0 && h`<div><dt>Bahan${x.lain ? ' dan biaya lain' : ''}</dt><dd class="angka">${A.hargaSatuan((x.bahan + x.lain) / x.hasil)}</dd></div>`}
+        ${x.kemasan > 0 && h`<div><dt>Kemasan</dt><dd class="angka">${A.hargaSatuan(x.kemasan)}</dd></div>`}<div class="garis"><dt>HPP per ${sat}</dt><dd class="angka">${A.hargaSatuan(x.hpp)}</dd></div>
         <div class="jual"><dt>Harga jual</dt><dd class="angka">${A.rp(x.jual)}</dd></div></dl>
-        <p>Untung ${A.rp(x.untung)} per pcs, ${A.persen(x.margin)} dari harga jual atau ${A.persen(x.markup)} dari HPP. Satu resep untung ${A.rp(x.untung * x.hasil)}.</p>`);
+        <p>Untung ${A.hargaSatuan(x.untung)} per ${sat}, ${A.persen(x.margin)} dari harga jual atau ${A.persen(x.markup)} dari HPP. Satu resep untung ${A.rp(x.untung * x.hasil)}.</p>`);
     }
     ['bahan', 'kemasan'].forEach(function (kel) {
       (r[kel] || []).forEach(function (x) { baris(kel, x); });
       f.querySelector('[data-tambah=' + kel + ']').onclick = function () { baris(kel); segar(); };
     });
-    if (!r.bahan.length) baris('bahan');
+    (r.komponen || []).forEach(olahan);
+    var to = f.querySelector('#tambahOlahan'); if (to) to.onclick = function () { olahan(); segar(); };
+    if (gabung) { olahan(); olahan(); } else if (!r.bahan.length && !(r.komponen || []).length) baris('bahan');
     f.addEventListener('input', segar); f.addEventListener('change', segar); segar();
   }
 

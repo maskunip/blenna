@@ -238,13 +238,23 @@
 
   // ==================================================================== hitung hpp
   function resep() {
-    var d = Data.resep();
-    return h`<h1>Hitung HPP</h1>${d.length ? h`<p class="pengantar">Harga bahan mengikuti harga rata-rata stok terbaru, jadi HPP di sini ikut berubah saat harga belanja berubah.</p>
-      <ul class="daftar">${d.map(function (r) {
-        var x = Hitung.hitungResep(r, Data.hargaStok);
-        return h`<li><button type="button" data-aksi="ubahResep" data-id="${r.id}"><span class="nama">${r.nama}</span><span class="angka tebal">${rp(x.jual)}</span>
-          <span class="ket">HPP ${rp(x.hpp)}, untung ${rp(x.untung)} per pcs (${A.persen(x.margin)})${x.tanpaHarga.length > 0 && h`<br><span class="minus">Belum ada harga: ${x.tanpaHarga.join(', ')}</span>`}</span></button></li>`;
-      })}</ul>` : kosong('Belum ada resep', 'Masukkan bahan satu resep dan jumlah jadinya. HPP per pcs dan harga jualnya langsung terhitung.')}${tombolTambah('tambahResep', 'Tambah resep')}`;
+    var d = Data.resep(), dipakai = {};
+    d.forEach(function (r) { (r.komponen || []).forEach(function (k) { dipakai[k.id] = 1; }); });
+    function kartu(r) {
+      var x = Data.hppResep(r), sat = r.satuanHasil || 'pcs', dasar = !!dipakai[r.id] || !r.margin;
+      var tetap = (r.bahan || []).concat(r.kemasan || []).filter(function (b) { return b.harga; }).length;
+      return h`<li><button type="button" data-aksi="ubahResep" data-id="${r.id}"><span class="nama">${r.nama}</span><span class="angka tebal">${dasar ? A.hargaSatuan(x.hpp) + '/' + sat : rp(x.jual)}</span>
+        <span class="ket">${dasar ? 'HPP. Satu resep jadi ' + qty(n(r.hasil)) + ' ' + sat : 'HPP ' + A.hargaSatuan(x.hpp) + ', untung ' + A.hargaSatuan(x.untung) + ' per ' + sat + ' (' + A.persen(x.margin) + ')'}
+        ${x.rincian.length > 0 && h`<br>${x.rincian.map(function (k) { return k.nama + ' ' + qty(k.qty) + ' ' + k.satuan; }).join(', ')}`}
+        ${tetap > 0 && h`<br>${tetap} harga diisi manual, tidak ikut berubah`}
+        ${x.tanpaHarga.length > 0 && h`<br><span class="minus">Belum ada harga: ${x.tanpaHarga.join(', ')}</span>`}</span></button></li>`;
+    }
+    var produk = d.filter(function (r) { return !dipakai[r.id]; }), dasar = d.filter(function (r) { return dipakai[r.id]; });
+    return h`<h1>Hitung HPP</h1>${d.length ? h`<p class="pengantar">HPP dan harga jual langsung berubah saat harga rata-rata bahan berubah.</p>
+      ${produk.length > 0 && h`<section class="hari">${dasar.length > 0 && h`<h3>Produk</h3>`}<ul class="daftar">${produk.map(kartu)}</ul></section>`}
+      ${dasar.length > 0 && h`<section class="hari"><h3>Dipakai di produk lain</h3><ul class="daftar">${dasar.map(kartu)}</ul></section>`}`
+      : kosong('Belum ada resep', 'Masukkan bahan satu resep dan jumlah jadinya. HPP dan harga jualnya langsung terhitung.')}
+      <div class="melayang ganda">${d.length > 0 && h`<button type="button" class="tombol kedua" data-aksi="gabungResep">Gabung resep</button>`}<button type="button" class="tombol" data-aksi="tambahResep">${A.ikon('tambah')}Tambah resep</button></div>`;
   }
 
   // ==================================================================== pengaturan
