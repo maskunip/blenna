@@ -405,6 +405,14 @@
     f.addEventListener('input', segar); f.addEventListener('change', segar); segar();
   }
 
+  // -------------------------------------------------------------- harga baru untuk stok yang ada
+  function hargaBaru(S, s) {
+    buka('Harga ' + s.nama, h`<p class="hint" style="margin:0">Stok ${A.qty(s.akhir)} ${s.satuan} di akhir ${A.namaBulan(S.bulan)} dinilai dengan harga ini, lalu dipakai untuk bulan berikutnya dan resep. Laba tidak berubah.</p>
+      ${isian('Harga per ' + (s.satuan || 'satuan'), qtyInput('harga', s.harga, true), s.hargaBaru ? 'Rata-rata sebelum diganti ' + A.hargaSatuan(s.hargaRata) + '. Hapus untuk kembali ke rata-rata.' : '')}${kaki(!!s.hargaBaru)}`, function (v) {
+      return Data.simpan(Data.catatanHarga(S.bulan, s.kel, s.nama, wajibQty(v.harga, 'Harga'))).then(function () { return 'Harga ' + s.nama + ' diganti'; });
+    }, function () { return Data.catatanHarga(S.bulan, s.kel, s.nama, 0).id; });
+  }
+
   // -------------------------------------------------------------- daftar barang dan stok awal
   function master(kel, r) {
     var ada = !!r; r = r || { kel: kel }; kel = r.kel;
@@ -424,6 +432,9 @@
       });
       var ac = n(A.baca(v.acuan)), lamaAc = ada ? Data.acuan(kel, r.nama) : 0, ganti = ada && Hitung.kunci(kel, r.nama) !== k;
       if (ac !== lamaAc || ganti && ac) daftar.push(Data.catatanAcuan(kel, v.nama, ac));
+      if (ganti) Data.hargaBaru().forEach(function (x) {
+        if (Hitung.kunci(x.kel, x.nama) === kunciLama) daftar.push(Data.catatanHarga(x.bulan, kel, v.nama, x.harga), Data.catatanHarga(x.bulan, kel, r.nama, 0));
+      });
       if (ganti && lamaAc) daftar.push(Data.catatanAcuan(kel, r.nama, 0));
       return Data.simpan(daftar).then(function () { return v.nama + ' tersimpan'; });
     }, function () {
@@ -444,5 +455,5 @@
     f.addEventListener('change', function (e) { if (e.target.name === 'kel') A.pasang(f.querySelector('#pilihAwal'), isian('Nama', pilihBarang(e.target.value, '', true))); });
   }
 
-  window.Formulir = { jual: jual, beli: beli, beliBanyak: beliBanyak, biaya: biaya, pakaiBanyak: pakaiBanyak, pakai: pakai, resep: resep, master: master, awal: awal };
+  window.Formulir = { jual: jual, beli: beli, beliBanyak: beliBanyak, biaya: biaya, pakaiBanyak: pakaiBanyak, pakai: pakai, resep: resep, hargaBaru: hargaBaru, master: master, awal: awal };
 })();

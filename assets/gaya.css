@@ -175,6 +175,7 @@ body[data-layar=resep] .bulan-geser, body[data-layar=resep] .bulan-nama { visibi
 .daftar .anomali { background: #FDECF2; box-shadow: inset 4px 0 0 var(--beri); } .anomali .nama, .anomali .ket { color: #8A1542; } .cap { display: inline-block; font-size: 12px; font-weight: 650; background: var(--beri); color: #fff; border-radius: 6px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
 .anomali-ringkas { background: var(--beri-muda); color: #8A1542; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 15px; } .anomali-ringkas a { color: inherit; font-weight: 650; }
 .status-stok { grid-column: 1 / -1; font-size: 14px; color: var(--kakao-muda); } .status-stok.merah { background: var(--beri-muda); color: #8A1542; border-radius: 8px; padding: 8px 11px; font-weight: 550; }
+.ubah-harga { padding: 0 14px 12px; }
 .atur .bagi { margin: 16px 0 10px; }
 .lipat { background: var(--kertas); border-radius: 14px; margin-bottom: 8px; } .lipat > summary { display: flex; justify-content: space-between; align-items: center; min-height: 50px; padding: 0 14px; font-weight: 600; } .lipat .daftar { border-radius: 0; border-top: 1px solid var(--garis); } .lipat > .tombol { margin: 12px 14px 14px; }
 .awalan { padding-top: 12px; } .awalan p { color: var(--kakao-muda); } .awalan ul { margin-top: 18px; display: grid; gap: 10px; }

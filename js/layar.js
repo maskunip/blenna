@@ -53,6 +53,7 @@
       </svg>
       <dl>${baris('', 'Stok awal', r.bahan.awal + r.kemasan.awal)}
         ${baris('+', 'Belanja', r.bahan.beli + r.kemasan.beli)}
+        ${r.bahan.sesuai + r.kemasan.sesuai !== 0 && baris('+', 'Harga baru', r.bahan.sesuai + r.kemasan.sesuai)}
         ${baris('−', 'Stok akhir', akhir, 'kunci-sisa')}
         ${baris('=', 'HPP', r.hpp, 'kunci-hpp')}</dl></div>`;
   }
@@ -61,7 +62,7 @@
   }
   function brs(nama, x, kelas) { return h`<div class="${kelas || ''}"><dt>${nama}</dt><dd class="angka">${uang(x)}</dd></div>`; }
   function hppKel(nama, k) {
-    return h`<div class="sub">${nama}</div>${brs('Stok awal', k.awal)}${brs('Belanja', k.beli)}${brs('Stok akhir', -k.akhir)}${brs('HPP ' + nama.toLowerCase(), k.hpp, 'tebal')}`;
+    return h`<div class="sub">${nama}</div>${brs('Stok awal', k.awal)}${brs('Belanja', k.beli)}${k.sesuai !== 0 && brs('Penyesuaian harga baru', k.sesuai)}${brs('Stok akhir', -k.akhir)}${brs('HPP ' + nama.toLowerCase(), k.hpp, 'tebal')}`;
   }
   function labaRugi(r) {
     var biaya = Object.keys(r.biaya).sort(function (a, b) { return r.biaya[b] - r.biaya[a]; });
@@ -80,7 +81,7 @@
         ${brs('Kas (dari catatan)', nr.kas)}${brs('Persediaan bahan', nr.bahan)}${brs('Persediaan kemasan', nr.kemasan)}</dl>
         <div class="hasil akhir"><span>Total aset</span><span class="angka">${rp(nr.aset)}</span></div></div>
       <div><h2>Modal</h2><dl class="rata">
-        ${brs('Modal awal', nr.modalAwal)}${brs('Setoran dikurangi ambil pribadi', nr.setorBersih)}
+        ${brs('Modal awal', nr.modalAwal)}${brs('Setoran dikurangi ambil pribadi', nr.setorBersih)}${nr.sesuai !== 0 && brs('Penyesuaian harga stok', nr.sesuai)}
         ${brs('Laba tahun lalu', nr.labaLalu)}${brs('Laba tahun ini', nr.labaTahunIni)}</dl>
         <div class="hasil akhir"><span>Total modal</span><span class="angka">${rp(nr.modal)}</span></div></div></section>
       <p class="catatan">${keterangan} Kas dihitung dari kas awal ditambah semua uang masuk dan dikurangi semua uang keluar. Kalau berbeda dari uang yang ada, isi kas awal di <a href="#/pengaturan">Pengaturan</a>.</p>`;
@@ -175,7 +176,7 @@
   function pemakaian(S) {
     var k = S.kel.pemakaian, stok = Data.hitungan().bulan(S.bulan).stok;
     var d = dalamBulan('Pemakaian', S.bulan).filter(function (r) { return r.kel === k; });
-    function nilai(r) { var s = stok[Hitung.kunci(r.kel, r.nama)]; return s ? n(r.qty) * s.harga : 0; }
+    function nilai(r) { var s = stok[Hitung.kunci(r.kel, r.nama)]; return s ? n(r.qty) * s.hargaRata : 0; }
     var tot = function (x) { return rp(jumlah(x, nilai)); };
     return h`<h1>Pemakaian</h1>${kelPilihan('pemakaian', S)}
       ${d.length ? h`<dl class="ringkas"><div><dt>Nilai ${k} terpakai</dt><dd class="angka">${tot(d)}</dd></div></dl>
@@ -206,9 +207,10 @@
       ${aktif.length ? h`<ul class="daftar stok">${aktif.map(function (s) {
         var an = Data.anomali(s);
         return h`<li class="${an ? 'anomali' : ''}"><details><summary><span class="nama">${s.nama}${an && h` <b class="cap">${an === 'minus' ? 'Minus' : 'Tanpa harga'}</b>`}</span><span class="angka ${s.akhir < 0 ? 'minus' : ''}">${qty(s.akhir)} ${s.satuan}</span>
-          <span class="ket">${s.harga ? 'rata-rata ' + A.hargaSatuan(s.harga) + '/' + (s.satuan || 'satuan') : 'belum ada harga beli'}</span><span class="ket angka">${rp(s.nilai)}</span></summary>
-          <dl class="anak">${gerak('Stok awal', s.awal, s.nilaiAwal)}${gerak('Belanja', s.beli, s.nilaiBeli)}${gerak('Dipakai', -s.pakai, -s.pakai * s.harga)}
-          ${s.selisih !== 0 && gerak('Koreksi opname', s.selisih, s.nilaiSelisih)}${gerak('Stok akhir', s.akhir, s.nilai, 'tebal')}</dl></details></li>`;
+          <span class="ket">${s.harga ? (s.hargaBaru ? 'harga baru ' : 'rata-rata ') + A.hargaSatuan(s.harga) + '/' + (s.satuan || 'satuan') : 'belum ada harga beli'}</span><span class="ket angka">${rp(s.nilai)}</span></summary>
+          <dl class="anak">${gerak('Stok awal', s.awal, s.nilaiAwal)}${gerak('Belanja', s.beli, s.nilaiBeli)}${gerak('Dipakai', -s.pakai, -s.pakai * s.hargaRata)}
+          ${s.selisih !== 0 && gerak('Koreksi opname', s.selisih, s.nilaiSelisih)}${s.sesuai !== 0 && gerak('Harga baru', 0, s.sesuai)}${gerak('Stok akhir', s.akhir, s.nilai, 'tebal')}</dl>
+          <p class="ubah-harga"><button type="button" class="tautan" data-aksi="hargaBaru" data-kel="${s.kel}" data-kunci="${s.kunci}">Ubah harga per ${s.satuan || 'satuan'}</button></p></details></li>`;
       })}</ul>` : kosong('Belum ada stok ' + k, 'Isi stok awal di Pengaturan, atau catat belanja.', h`<a class="tombol kedua" href="#/pengaturan">Buka Pengaturan</a>`)}
       ${diam > 0 && h`<p class="catatan">${diam} ${k} lain tidak punya stok dan tidak bergerak bulan ini.</p>`}
       <p class="catatan">Stok akhir ${A.namaBulan(S.bulan)} otomatis menjadi stok awal ${A.namaBulan(Hitung.geserBulan(S.bulan, 1))}.</p>`;
@@ -228,7 +230,7 @@
       <ul class="opname">${d.map(function (s) {
         var x = draf[s.kunci] || {}, r = punya[s.kunci], fisik = x.fisik !== undefined ? x.fisik : r ? A.tulisan(r.fisik) : '', cat = x.cat !== undefined ? x.cat : r ? r.cat : '';
         var id = 'o-' + s.kunci.replace(/[^a-z0-9]/g, '-');
-        return h`<li data-kunci="${s.kunci}" data-sistem="${s.sistem}" data-harga="${s.harga}" data-satuan="${s.satuan}">
+        return h`<li data-kunci="${s.kunci}" data-sistem="${s.sistem}" data-harga="${s.hargaRata}" data-satuan="${s.satuan}">
           <label for="${id}"><span class="nama">${s.nama}</span><span class="ket">catatan: ${qty(s.sistem)} ${s.satuan}</span></label>
           <input id="${id}" name="fisik" data-angka="qty" inputmode="decimal" value="${fisik}" placeholder="${qty(s.sistem)}">
           <div class="selisih" ${fisik === '' ? 'hidden' : ''}><output>${teksSelisih(s.sistem, fisik, s.harga, s.satuan)}</output>

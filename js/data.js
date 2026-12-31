@@ -67,6 +67,7 @@
     if (!cacheHitung) {
       var d = { kasAwal: atur('kas_awal') };
       TAB.forEach(function (t) { d[t] = ambil(t).filter(sah); });
+      d.HargaBaru = hargaBaru();
       cacheHitung = Hitung.hitung(d);
     }
     return cacheHitung;
@@ -103,6 +104,15 @@
   function catatanAcuan(kel, nama, harga) { return { id: idAcuan(kel, nama), tab: 'Pengaturan', nilai: harga || '', hapus: harga ? 0 : 1 }; }
   function hargaStok(kel, nama) { return hargaRata(kel, nama) || acuan(kel, nama); }
   // 'minus' = pemakaian melebihi stok, 'harga' = ada stok tetapi nilainya Rp0.
+  // Disimpan di tab Pengaturan dengan id nilai-BULAN-kelompok|nama
+  function idHargaBaru(bulan, kel, nama) { return 'nilai-' + bulan + '-' + Hitung.kunci(kel, nama); }
+  function hargaBaru() {
+    return ambil('Pengaturan').map(function (r) {
+      var m = /^nilai-(\d{4}-\d{2})-(bahan|kemasan)\|(.+)$/.exec(r.id);
+      return m ? { bulan: m[1], kel: m[2], nama: m[3], harga: Number(String(r.nilai).replace(',', '.')) } : null;
+    }).filter(Boolean);
+  }
+  function catatanHarga(bulan, kel, nama, harga) { return { id: idHargaBaru(bulan, kel, nama), tab: 'Pengaturan', nilai: harga ? String(harga) : '', hapus: harga ? 0 : 1 }; }
   function anomali(s) { return !s ? '' : s.akhir < 0 ? 'minus' : s.akhir > 0 && !s.harga ? 'harga' : ''; }
   function stokKini(kel, nama) {
     var H = hitungan(), b = Alat.hariIni().slice(0, 7); if (H.terakhir > b) b = H.terakhir;
@@ -270,7 +280,7 @@
   }
 
   window.Data = {
-    TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, resep: resep, catatanResep: catatanResep, hargaStok: hargaStok, hargaRata: hargaRata, anomali: anomali, stokKini: stokKini, acuan: acuan, catatanAcuan: catatanAcuan, hppResep: hppResep, pemakaiResep: pemakaiResep, atur: atur, hitungan: hitungan,
+    TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, resep: resep, catatanResep: catatanResep, hargaStok: hargaStok, hargaRata: hargaRata, anomali: anomali, hargaBaru: hargaBaru, catatanHarga: catatanHarga, stokKini: stokKini, acuan: acuan, catatanAcuan: catatanAcuan, hppResep: hppResep, pemakaiResep: pemakaiResep, atur: atur, hitungan: hitungan,
     simpan: simpan, hapus: hapus, pulihkan: pulihkan, ekspor: ekspor, impor: impor, kosongkan: kosongkan,
     sync: sync, sambungkan: sambungkan, bacaFoto: bacaFoto, putuskan: putuskan, tersambung: tersambung,
     lokal: lokal, belumTerkirim: belumTerkirim,

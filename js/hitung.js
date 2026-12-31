@@ -60,6 +60,12 @@
       if (r.fisik === '' || r.fisik == null) return;
       g(r.bulan, daftar(r.kel, r.nama)).fisik = angka(r.fisik);
     });
+    // Harga baru: stok akhir bulan itu dinilai ulang. Selisihnya masuk modal, bukan laba.
+    var hargaBaru = {};
+    (data.HargaBaru || []).forEach(function (r) {
+      if (!(angka(r.harga) > 0)) return;
+      hargaBaru[r.bulan + '|' + kunci(r.kel, r.nama)] = angka(r.harga); semuaBulan[r.bulan] = 1;
+    });
     (data.Penjualan || []).forEach(function (r) {
       var x = u(r.tgl.slice(0, 7));
       x.transaksi++; x.pcs += angka(r.pcs); x.kotor += angka(r.pcs) * angka(r.harga);
@@ -76,12 +82,12 @@
 
     var urut = Object.keys(semuaBulan).sort();
     var hasil = {}, bawa = {}, hargaTerakhir = {}, kas = angka(data.kasAwal), modalAwal = angka(data.kasAwal);
-    var setorBersih = 0, labaTotal = 0, labaTahun = {}, terakhir = null;
+    var setorBersih = 0, labaTotal = 0, labaTahun = {}, terakhir = null, sesuaiTotal = 0;
 
     function satuBulan(b) {
       var gb = gerak[b] || {}, ub = uang[b] || null, stok = {}, r = { bulan: b, adaData: !!(gerak[b] || uang[b]) };
       var ring = {};
-      KELOMPOK.forEach(function (kel) { ring[kel] = { awal: 0, beli: 0, akhir: 0, koreksi: 0, hpp: 0 }; });
+      KELOMPOK.forEach(function (kel) { ring[kel] = { awal: 0, beli: 0, akhir: 0, koreksi: 0, hpp: 0, sesuai: 0 }; });
 
       Object.keys(barang).forEach(function (k) {
         var x = gb[k] || { awalQty: 0, awalNilai: 0, beliQty: 0, beliNilai: 0, pakai: 0, fisik: null };
@@ -97,17 +103,19 @@
 
         var sistem = bulat0(qAda - x.pakai);
         var akhir = x.fisik === null ? sistem : x.fisik;
-        var nilai = akhir > 0 ? akhir * harga : 0;
+        var nilaiRata = akhir > 0 ? akhir * harga : 0, rata = harga, baru = barang[k] && hargaBaru[b + '|' + k];
+        if (baru) { harga = baru; hargaTerakhir[k] = baru; }
+        var nilai = baru ? (akhir > 0 ? akhir * baru : 0) : nilaiRata;
         var selisih = x.fisik === null ? 0 : bulat0(x.fisik - sistem);
         var s = {
           kunci: k, kel: barang[k].kel, nama: barang[k].nama, satuan: barang[k].satuan,
           awal: bulat0(qAwal), nilaiAwal: nAwal, beli: x.beliQty, nilaiBeli: x.beliNilai, pakai: x.pakai,
-          sistem: sistem, fisik: x.fisik, selisih: selisih, nilaiSelisih: selisih * harga,
-          akhir: akhir, harga: harga, hargaTerakhir: hargaTerakhir[k] || 0, nilai: nilai, hpp: nAda - nilai
+          sistem: sistem, fisik: x.fisik, selisih: selisih, nilaiSelisih: selisih * rata,
+          akhir: akhir, harga: harga, hargaTerakhir: hargaTerakhir[k] || 0, hargaRata: rata, hargaBaru: baru || 0, sesuai: nilai - nilaiRata, nilai: nilai, hpp: nAda - nilaiRata
         };
         stok[k] = s; bawa[k] = { qty: akhir, nilai: nilai };
         var t = ring[s.kel];
-        t.awal += nAwal; t.beli += x.beliNilai; t.akhir += nilai; t.koreksi += s.nilaiSelisih; t.hpp += s.hpp;
+        t.awal += nAwal; t.beli += x.beliNilai; t.akhir += nilai; t.koreksi += s.nilaiSelisih; t.hpp += s.hpp; t.sesuai += s.sesuai;
       });
 
       var z = ub || { transaksi: 0, pcs: 0, kotor: 0, diskon: 0, ongkir: 0, subsidi: 0, lain: 0, biaya: {}, totalBiaya: 0, prive: 0, setor: 0 };
@@ -118,14 +126,15 @@
 
       kas += r.kasMasuk - r.bahan.beli - r.kemasan.beli - r.totalBiaya - r.prive + r.setor;
       setorBersih += r.setor - r.prive;
+      sesuaiTotal += r.bahan.sesuai + r.kemasan.sesuai;
       var th = b.slice(0, 4);
       labaTahun[th] = (labaTahun[th] || 0) + r.labaBersih; labaTotal += r.labaBersih;
       r.neraca = {
         kas: kas, bahan: r.bahan.akhir, kemasan: r.kemasan.akhir,
         aset: kas + r.bahan.akhir + r.kemasan.akhir,
-        modalAwal: modalAwal, setorBersih: setorBersih,
+        modalAwal: modalAwal, setorBersih: setorBersih, sesuai: sesuaiTotal,
         labaLalu: labaTotal - labaTahun[th], labaTahunIni: labaTahun[th],
-        modal: modalAwal + setorBersih + labaTotal
+        modal: modalAwal + setorBersih + labaTotal + sesuaiTotal
       };
       return r;
     }
@@ -161,8 +170,8 @@
       var ada = daftarBulan.filter(function (x) { return x.adaData; });
       var a = ada[0] || daftarBulan[0], z = ada[ada.length - 1] || daftarBulan[11];
       KELOMPOK.forEach(function (kel) {
-        var s = { awal: a[kel].awal, akhir: z[kel].akhir, beli: 0, koreksi: 0, hpp: 0 };
-        ada.forEach(function (x) { s.beli += x[kel].beli; s.koreksi += x[kel].koreksi; s.hpp += x[kel].hpp; });
+        var s = { awal: a[kel].awal, akhir: z[kel].akhir, beli: 0, koreksi: 0, hpp: 0, sesuai: 0 };
+        ada.forEach(function (x) { s.beli += x[kel].beli; s.koreksi += x[kel].koreksi; s.hpp += x[kel].hpp; s.sesuai += x[kel].sesuai; });
         t[kel] = s;
       });
       lengkapi(t);
