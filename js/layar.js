@@ -195,11 +195,17 @@
   function stok(S) {
     var k = S.kel.stok, r = Data.hitungan().bulan(S.bulan)[k], d = daftarStok(S.bulan, k);
     var aktif = d.filter(function (s) { return s.awal || s.beli || s.pakai || s.akhir || s.selisih; }), diam = d.length - aktif.length;
+    var minus = aktif.filter(function (s) { return Data.anomali(s) === 'minus'; }), tanpa = aktif.filter(function (s) { return Data.anomali(s) === 'harga'; });
+    aktif = minus.concat(tanpa, aktif.filter(function (s) { return !Data.anomali(s); }));
     return h`<h1>Stok</h1>${kelPilihan('stok', S)}
       <dl class="ringkas"><div><dt>Stok awal</dt><dd class="angka">${rp(r.awal)}</dd></div><div><dt>Belanja</dt><dd class="angka">${rp(r.beli)}</dd></div>
         <div><dt>Stok akhir</dt><dd class="angka">${rp(r.akhir)}</dd></div></dl>
+      ${minus.length + tanpa.length > 0 && h`<div class="anomali-ringkas"><strong>${minus.length + tanpa.length} ${k} perlu dicek</strong>
+        ${minus.length > 0 && h`<p>${minus.length} stok minus: ada belanja yang belum dicatat atau pemakaian yang kelebihan. <a href="#/opname">Perbaiki lewat opname</a></p>`}
+        ${tanpa.length > 0 && h`<p>${tanpa.length} ada stok tetapi belum ada harga, jadi nilainya Rp0.</p>`}</div>`}
       ${aktif.length ? h`<ul class="daftar stok">${aktif.map(function (s) {
-        return h`<li><details><summary><span class="nama">${s.nama}</span><span class="angka ${s.akhir < 0 ? 'minus' : ''}">${qty(s.akhir)} ${s.satuan}</span>
+        var an = Data.anomali(s);
+        return h`<li class="${an ? 'anomali' : ''}"><details><summary><span class="nama">${s.nama}${an && h` <b class="cap">${an === 'minus' ? 'Minus' : 'Tanpa harga'}</b>`}</span><span class="angka ${s.akhir < 0 ? 'minus' : ''}">${qty(s.akhir)} ${s.satuan}</span>
           <span class="ket">${s.harga ? 'rata-rata ' + A.hargaSatuan(s.harga) + '/' + (s.satuan || 'satuan') : 'belum ada harga beli'}</span><span class="ket angka">${rp(s.nilai)}</span></summary>
           <dl class="anak">${gerak('Stok awal', s.awal, s.nilaiAwal)}${gerak('Belanja', s.beli, s.nilaiBeli)}${gerak('Dipakai', -s.pakai, -s.pakai * s.harga)}
           ${s.selisih !== 0 && gerak('Koreksi opname', s.selisih, s.nilaiSelisih)}${gerak('Stok akhir', s.akhir, s.nilai, 'tebal')}</dl></details></li>`;

@@ -181,7 +181,7 @@
       A.pasang(d, h`<div class="b-kepala"><div class="pilihan" role="group" aria-label="Masuk ke">${[['bahan', 'Bahan'], ['kemasan', 'Kemasan'], ['biaya', 'Biaya']].map(function (k) { return h`<button type="button" data-ke="${k[0]}">${k[1]}</button>`; })}</div>
           <button type="button" class="polos" aria-label="Hapus baris">${A.ikon('silang')}</button></div>
         ${x.struk && h`<p class="ket struk">Di struk: ${x.struk}</p>`}
-        <label class="b-pilih"><span>Barang</span><select data-k="pilih"></select></label>
+        <label class="b-pilih"><span>Barang</span><select data-k="pilih"></select></label><p class="status-stok" hidden></p>
         <div class="b-baru"><label><span>Nama</span><input data-k="nama" value="${x.nama}"></label><label class="b-satuan"><span>Satuan</span><input data-k="satuan" value="${x.satuan}" autocapitalize="off" placeholder="gram, pcs"></label></div>
         <label class="b-merk"><span>Merk</span><input data-k="merk" value="${x.merk}"></label>
         <label><span data-sat>Isi</span><input data-k="qty" data-angka="qty" inputmode="decimal" value="${A.tulisan(x.qty || '')}" placeholder="0"></label>
@@ -189,7 +189,8 @@
       function isiPilihan(nilai) {
         var kel = d.dataset.kel; if (kel === 'biaya') { A.pasang(d.querySelector('select'), ''); return; }
         A.pasang(d.querySelector('select'), h`<option value="">Pilih ${kel}</option><option value="${kel}|${BARU}" ${nilai === kel + '|' + BARU ? 'selected' : ''}>Tambah ${kel} baru…</option>
-          ${barang(kel).map(function (r) { var p = kel + '|' + r.nama; return h`<option value="${p}" ${p === nilai ? 'selected' : ''}>${r.nama}</option>`; })}`);
+          ${barang(kel).map(function (r) { var p = kel + '|' + r.nama, s = Data.stokKini(kel, r.nama), an = Data.anomali(s);
+            return h`<option value="${p}" ${p === nilai ? 'selected' : ''}>${an ? '🔴 ' : ''}${r.nama}${an === 'minus' ? ' (minus ' + A.qty(-s.akhir) + ')' : an ? ' (tanpa harga)' : ''}</option>`; })}`);
       }
       d.querySelectorAll('[data-ke]').forEach(function (t) { t.onclick = function () { if (d.dataset.kel === t.dataset.ke) return; d.dataset.kel = t.dataset.ke; isiPilihan(''); segar(); }; });
       isiPilihan(x.pilih);
@@ -202,11 +203,15 @@
         var x = baca(b), kel = b.dataset.kel, nama = x.pilih.slice(kel.length + 1), baru = nama === BARU, r = H.barang[Hitung.kunci(kel, nama)]; t += x.total;
         b.querySelectorAll('[data-ke]').forEach(function (t) { t.setAttribute('aria-pressed', t.dataset.ke === kel); });
         b.querySelector('.b-pilih').hidden = kel === 'biaya';
+        var ss = b.querySelector('.status-stok'), sk = r && Data.stokKini(kel, nama), an = Data.anomali(sk); ss.hidden = !sk; ss.classList.toggle('merah', !!an);
+        if (sk) ss.textContent = an === 'minus' ? 'Stok minus ' + A.qty(-sk.akhir) + ' ' + sk.satuan + '. Belanja ini menutup kekurangan itu dulu.'
+          : an ? 'Stok ' + A.qty(sk.akhir) + ' ' + sk.satuan + ' belum ada harga (Rp0), jadi rata-ratanya akan lebih rendah dari harga beli ini.'
+          : 'Stok sekarang ' + A.qty(sk.akhir) + ' ' + sk.satuan + (sk.harga ? ', rata-rata ' + A.hargaSatuan(sk.harga) + '/' + sk.satuan : '') + '.';
         b.querySelector('.b-baru').hidden = !(baru || kel === 'biaya'); b.querySelector('.b-satuan').hidden = !baru;
         var sat = baru ? x.satuan : r ? r.satuan : ''; b.querySelector('[data-sat]').textContent = kel === 'biaya' ? 'Jumlah' : 'Isi' + (sat ? ' (' + sat + ')' : '');
         var h1 = x.qty && x.total && kel !== 'biaya' ? x.total / x.qty : 0, lama = r ? Data.hargaRata(kel, nama) : 0, jauh = h1 && lama && (h1 > lama * 2 || h1 < lama / 2);
         var p = b.querySelector('.hint'); p.classList.toggle('jauh', !!jauh);
-        p.textContent = h1 ? 'Jadi ' + A.hargaSatuan(h1) + '/' + (sat || 'satuan') + (lama ? ', rata-rata sekarang ' + A.hargaSatuan(lama) : '') + (jauh ? '. Beda jauh, cek lagi isi dan harganya.' : '') : '';
+        p.textContent = h1 ? 'Jadi ' + A.hargaSatuan(h1) + '/' + (sat || 'satuan') + '' + (jauh ? '. Beda jauh, cek lagi isi dan harganya.' : '') : '';
         b.classList.toggle('kurang', !!x.pilih && b.dataset.foto === '1' && (!x.qty && kel !== 'biaya' || !x.total));
       });
       f.querySelector('#tBeli').textContent = A.rp(t) + (totalStruk && Math.abs(totalStruk - t) > 1 ? ' (di struk ' + A.rp(totalStruk) + ')' : '');

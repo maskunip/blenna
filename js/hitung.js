@@ -103,7 +103,7 @@
           kunci: k, kel: barang[k].kel, nama: barang[k].nama, satuan: barang[k].satuan,
           awal: bulat0(qAwal), nilaiAwal: nAwal, beli: x.beliQty, nilaiBeli: x.beliNilai, pakai: x.pakai,
           sistem: sistem, fisik: x.fisik, selisih: selisih, nilaiSelisih: selisih * harga,
-          akhir: akhir, harga: harga, nilai: nilai, hpp: nAda - nilai
+          akhir: akhir, harga: harga, hargaTerakhir: hargaTerakhir[k] || 0, nilai: nilai, hpp: nAda - nilai
         };
         stok[k] = s; bawa[k] = { qty: akhir, nilai: nilai };
         var t = ring[s.kel];
