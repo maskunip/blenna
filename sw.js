@@ -1,6 +1,6 @@
 /* Menyimpan berkas aplikasi supaya tetap terbuka tanpa internet.
    Data usaha tidak disimpan di sini, dan permintaan ke Google tidak disentuh. */
-var NAMA = 'umkm-v11';
+var NAMA = 'umkm-v12';
 var BERKAS = ['./', 'index.html', 'manifest.webmanifest', 'assets/gaya.css',
   'assets/fonts/bricolage.woff2', 'assets/fonts/figtree.woff2', 'assets/ikon-192.png',
   'js/setelan.js', 'js/qr.js', 'js/hitung.js', 'js/data.js', 'js/alat.js', 'js/layar.js', 'js/formulir.js', 'js/aplikasi.js'];

@@ -63,8 +63,9 @@ Tidak ada langkah tutup bulan. Stok akhir otomatis menjadi stok awal bulan berik
 
 - Harga rata-rata = (nilai stok awal + belanja bulan itu) ÷ (jumlah awal + jumlah belanja)
 - Stok akhir = stok awal + belanja − pemakaian, atau hasil opname kalau diisi
-- HPP = nilai stok awal + belanja − nilai stok akhir
-- Laba bersih = omset − HPP − biaya penjualan − biaya usaha
+- HPP = nilai stok awal + belanja − nilai stok menurut catatan
+- Selisih stok = nilai hasil opname − nilai stok menurut catatan, tampil di baris sendiri
+- Laba bersih = omset − HPP + selisih stok − biaya penjualan − biaya usaha
 - Omset = jumlah × harga + ongkir dari pembeli. Harga diisi **sebelum** diskon. Diskon, subsidi ongkir, dan potongan dikurangkan di biaya penjualan.
 - Kas di neraca = kas awal + semua uang masuk − semua uang keluar. Utang dan piutang belum dicatat.
 - Stok minus dinilai Rp0 sampai belanjanya dicatat.

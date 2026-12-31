@@ -54,6 +54,7 @@
       <dl>${baris('', 'Stok awal', r.bahan.awal + r.kemasan.awal)}
         ${baris('+', 'Belanja', r.bahan.beli + r.kemasan.beli)}
         ${r.bahan.sesuai + r.kemasan.sesuai !== 0 && baris('+', 'Harga baru', r.bahan.sesuai + r.kemasan.sesuai)}
+        ${r.selisihStok !== 0 && baris(r.selisihStok > 0 ? '+' : '−', 'Selisih opname', Math.abs(r.selisihStok))}
         ${baris('−', 'Stok akhir', akhir, 'kunci-sisa')}
         ${baris('=', 'HPP', r.hpp, 'kunci-hpp')}</dl></div>`;
   }
@@ -62,15 +63,15 @@
   }
   function brs(nama, x, kelas) { return h`<div class="${kelas || ''}"><dt>${nama}</dt><dd class="angka">${uang(x)}</dd></div>`; }
   function hppKel(nama, k) {
-    return h`<div class="sub">${nama}</div>${brs('Stok awal', k.awal)}${brs('Belanja', k.beli)}${k.sesuai !== 0 && brs('Penyesuaian harga baru', k.sesuai)}${brs('Stok akhir', -k.akhir)}${brs('HPP ' + nama.toLowerCase(), k.hpp, 'tebal')}`;
+    return h`<div class="sub">${nama}</div>${brs('Stok awal', k.awal)}${brs('Belanja', k.beli)}${k.sesuai !== 0 && brs('Penyesuaian harga baru', k.sesuai)}${k.koreksi !== 0 && brs('Selisih opname', k.koreksi)}${brs('Stok akhir', -k.akhir)}${brs('HPP ' + nama.toLowerCase(), k.hpp, 'tebal')}`;
   }
   function labaRugi(r) {
     var biaya = Object.keys(r.biaya).sort(function (a, b) { return r.biaya[b] - r.biaya[a]; });
-    var koreksi = r.bahan.koreksi + r.kemasan.koreksi;
     return h`<section class="laporan" aria-label="Laba rugi">
       ${rincian('Omset', r.omset, h`${brs('Penjualan (' + uang(r.pcs) + ' pcs)', r.kotor)}${brs('Ongkir dari pembeli', r.ongkir)}`)}
-      ${rincian('HPP', -r.hpp, h`${hppKel('Bahan', r.bahan)}${hppKel('Kemasan', r.kemasan)}${koreksi !== 0 && h`<p class="catatan">Sudah termasuk koreksi opname ${rp(koreksi)}.</p>`}`)}
+      ${rincian('HPP', -r.hpp, h`${hppKel('Bahan', r.bahan)}${hppKel('Kemasan', r.kemasan)}`)}
       <div class="hasil"><span>Laba kotor</span><span class="angka">${uang(r.labaKotor)}</span></div>
+      ${r.selisihStok !== 0 && rincian('Selisih stok (opname)', r.selisihStok, h`${brs('Bahan', r.bahan.koreksi)}${brs('Kemasan', r.kemasan.koreksi)}<p class="catatan">${r.selisihStok < 0 ? 'Stok asli kurang dari catatan, dihitung sebagai kerugian.' : 'Stok asli lebih dari catatan. Ini koreksi, bukan uang masuk.'}</p>`)}
       ${rincian('Biaya penjualan', -r.biayaJual, h`${brs('Ongkir ke kurir', r.ongkir)}${brs('Subsidi ongkir', r.subsidi)}${brs('Diskon', r.diskon)}${brs('Potongan lain', r.lain)}`)}
       ${rincian('Biaya usaha', -r.totalBiaya, biaya.length ? biaya.map(function (b) { return brs(b, r.biaya[b]); }) : h`<p class="catatan">Belum ada biaya.</p>`)}
       <div class="hasil akhir ${r.labaBersih < 0 ? 'rugi' : ''}"><span>${r.labaBersih < 0 ? 'Rugi bersih' : 'Laba bersih'}</span><span class="angka">${rp(r.labaBersih)}</span></div>
@@ -104,7 +105,7 @@
   function tabelTahun(t, S) {
     var lap = S.lap, kol = lap === 'laba' ? ['Omset', 'HPP', 'Biaya', 'Laba'] : ['Kas', 'Stok', 'Total aset'];
     function sel(x) {
-      return lap === 'laba' ? [x.omset, x.hpp, x.biayaJual + x.totalBiaya, x.labaBersih]
+      return lap === 'laba' ? [x.omset, x.hpp, x.biayaJual + x.totalBiaya - x.selisihStok, x.labaBersih]
         : [x.neraca.kas, x.neraca.bahan + x.neraca.kemasan, x.neraca.aset];
     }
     return h`<div class="gulir"><table><thead><tr><th scope="col">Bulan</th>${kol.map(function (k) { return h`<th scope="col">${k}</th>`; })}</tr></thead>
@@ -132,7 +133,7 @@
       <section class="utama"><p>${r.labaBersih < 0 ? 'Rugi bersih' : 'Laba bersih'}</p>
         <strong class="angka ${r.labaBersih < 0 ? 'minus' : ''}">${rp(r.labaBersih)}</strong>
         <p>${r.omset ? h`${A.persen(r.margin)} dari omset ${rp(r.omset)}` : 'Belum ada penjualan'}</p></section>
-      ${tahun && grafik(r, S)}${tahun && tabelTahun(r, S)}
+      ${tahun && grafik(r, S)}${tahun && tabelTahun(r, S)}${tahun && r.selisihStok !== 0 && h`<p class="catatan">Kolom Biaya sudah termasuk selisih stok opname.</p>`}
       ${toples(r)}
       ${minus.length > 0 && h`<p class="peringatan">Stok minus: ${minus.map(function (s) { return s.nama + ' ' + qty(s.akhir) + ' ' + s.satuan; }).join(', ')}. Ada belanja yang belum dicatat, atau pemakaian yang kelebihan. <a href="#/opname">Perbaiki lewat opname</a></p>`}
       ${labaRugi(r)}${cetak}`;
@@ -224,7 +225,7 @@
     var k = S.kel.opname, d = daftarStok(S.bulan, k), draf = S.draf[S.bulan] || {}, punya = {};
     Data.ambil('Opname').forEach(function (r) { if (Data.sah(r) && r.bulan === S.bulan) punya[Hitung.kunci(r.kel, r.nama)] = r; });
     d.sort(function (a, b) { return (b.awal || b.beli || b.pakai ? 1 : 0) - (a.awal || a.beli || a.pakai ? 1 : 0); });
-    return h`<h1>Opname</h1><p class="pengantar">Hitung stok yang benar-benar ada di akhir ${A.namaBulan(S.bulan)}, lalu isi yang berbeda saja. Selisihnya ikut masuk HPP.</p>
+    return h`<h1>Opname</h1><p class="pengantar">Hitung stok yang benar-benar ada di akhir ${A.namaBulan(S.bulan)}, lalu isi yang berbeda saja. Kurang dihitung kerugian, lebih dihitung koreksi. Keduanya tampil sebagai Selisih stok di laba rugi, terpisah dari HPP.</p>
       ${kelPilihan('opname', S)}
       ${d.length ? h`<form id="formOpname" autocomplete="off"><div class="opname-kepala" aria-hidden="true"><span>${NAMA_KEL[k]}</span><span>Hitungan asli</span></div>
       <ul class="opname">${d.map(function (s) {

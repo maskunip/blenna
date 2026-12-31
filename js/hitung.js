@@ -6,7 +6,8 @@
  *   harga rata-rata = (nilai stok awal + total belanja) / (qty awal + qty belanja)
  *   stok sistem     = qty awal + belanja - pemakaian
  *   stok akhir      = hasil opname kalau ada, kalau tidak = stok sistem
- *   HPP             = nilai awal + belanja - nilai stok akhir
+ *   HPP             = nilai awal + belanja - nilai stok sistem (hanya pemakaian yang dicatat)
+ *   selisih opname  = nilai stok akhir - nilai stok sistem, baris sendiri di laba rugi (lebih +, kurang -)
  *   stok akhir (qty dan nilai) otomatis menjadi stok awal bulan berikutnya
  */
 (function (global) {
@@ -104,14 +105,15 @@
         var sistem = bulat0(qAda - x.pakai);
         var akhir = x.fisik === null ? sistem : x.fisik;
         var nilaiRata = akhir > 0 ? akhir * harga : 0, rata = harga, baru = barang[k] && hargaBaru[b + '|' + k];
+        var nilaiSistem = sistem > 0 ? sistem * rata : 0;
         if (baru) { harga = baru; hargaTerakhir[k] = baru; }
         var nilai = baru ? (akhir > 0 ? akhir * baru : 0) : nilaiRata;
         var selisih = x.fisik === null ? 0 : bulat0(x.fisik - sistem);
         var s = {
           kunci: k, kel: barang[k].kel, nama: barang[k].nama, satuan: barang[k].satuan,
           awal: bulat0(qAwal), nilaiAwal: nAwal, beli: x.beliQty, nilaiBeli: x.beliNilai, pakai: x.pakai,
-          sistem: sistem, fisik: x.fisik, selisih: selisih, nilaiSelisih: selisih * rata,
-          akhir: akhir, harga: harga, hargaTerakhir: hargaTerakhir[k] || 0, hargaRata: rata, hargaBaru: baru || 0, sesuai: nilai - nilaiRata, nilai: nilai, hpp: nAda - nilaiRata
+          sistem: sistem, fisik: x.fisik, selisih: selisih, nilaiSelisih: nilaiRata - nilaiSistem,
+          akhir: akhir, harga: harga, hargaTerakhir: hargaTerakhir[k] || 0, hargaRata: rata, hargaBaru: baru || 0, sesuai: nilai - nilaiRata, nilai: nilai, hpp: nAda - nilaiSistem
         };
         stok[k] = s; bawa[k] = { qty: akhir, nilai: nilai };
         var t = ring[s.kel];
@@ -190,9 +192,10 @@
   function lengkapi(r) {
     r.omset = r.kotor + r.ongkir;
     r.hpp = r.bahan.hpp + r.kemasan.hpp;
+    r.selisihStok = r.bahan.koreksi + r.kemasan.koreksi;
     r.labaKotor = r.omset - r.hpp;
     r.biayaJual = r.ongkir + r.subsidi + r.diskon + r.lain;
-    r.labaOperasi = r.labaKotor - r.biayaJual;
+    r.labaOperasi = r.labaKotor + r.selisihStok - r.biayaJual;
     r.labaBersih = r.labaOperasi - r.totalBiaya;
     r.margin = r.omset ? r.labaBersih / r.omset : 0;
   }
