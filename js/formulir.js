@@ -120,10 +120,11 @@
     var f = buka((ada ? 'Ubah' : 'Catat') + ' belanja ' + kel, h`${tglInput(r.tgl)}${isian(kel === 'bahan' ? 'Bahan' : 'Kemasan', pilihBarang(kel, r.nama))}${kotakBaru(kel)}
       ${isian('Merk atau toko', h`<input name="merk" value="${r.merk}">`)}
       <div class="berdua">${isian(h`Isi <span id="sat"></span>`, qtyInput('qty', r.qty, true))}${isian('Total harga', uangInput('total', r.total))}</div>
-      <p class="hint" id="perSatuan" aria-live="polite"></p>${isian('Catatan', h`<input name="cat" value="${r.cat}">`)}${kaki(ada)}`, function (v) {
+      <p class="hint" id="perSatuan" aria-live="polite"></p><label class="patok"><input type="checkbox" name="patok" value="1"><span>Pakai harga ini untuk semua stok barang ini</span></label>${isian('Catatan', h`<input name="cat" value="${r.cat}">`)}${kaki(ada)}`, function (v) {
       var q = wajibQty(v.qty, 'Isi'), daftar = [], nama = v.nama;
       if (nama === BARU) { var b = buatBarang(kel, v); daftar.push(b); nama = b.nama; }
       daftar.push(Object.assign({}, r, { tab: 'Pembelian', tgl: v.tgl, kel: kel, nama: nama, merk: v.merk, qty: q, total: n(A.baca(v.total)), cat: v.cat }));
+      if (v.patok && n(A.baca(v.total)) > 0) daftar.push(Data.catatanHarga(v.tgl.slice(0, 7), kel, nama, Math.round(n(A.baca(v.total)) / q * 1e4) / 1e4));
       return Data.simpan(daftar).then(function () { selesai(v.tgl); return 'Belanja tersimpan'; });
     }, function () { return r.id; });
     function segar() {
@@ -138,13 +139,28 @@
   }
 
   // -------------------------------------------------------------- belanja banyak barang sekaligus, manual atau dari foto
+  // Harga stok dari belanja. Dicentang: seluruh stok memakai harga belanja ini.
+  // Tidak dicentang, tetapi harga bulan itu pernah diganti: harga gantinya dirata-rata dengan belanja baru.
+  function hargaDariBelanja(tgl, baris) {
+    var b = tgl.slice(0, 7), stok = Data.hitungan().bulan(b).stok, g = {};
+    baris.forEach(function (x) {
+      if (!(x.total > 0)) return;
+      var k = Hitung.kunci(x.kel, x.nama), y = g[k] || (g[k] = { kel: x.kel, nama: x.nama, q: 0, t: 0, pq: 0, pt: 0 });
+      y.q += x.qty; y.t += x.total; if (x.patok) { y.pq += x.qty; y.pt += x.total; }
+    });
+    return Object.keys(g).map(function (k) {
+      var y = g[k], s = stok[k], ada = s ? Math.max(0, s.akhir) : 0, h1 = 0;
+      if (y.pq) h1 = y.pt / y.pq; else if (s && s.hargaBaru) h1 = (ada * s.hargaBaru + y.t) / (ada + y.q);
+      return h1 ? Data.catatanHarga(b, y.kel, y.nama, Math.round(h1 * 1e4) / 1e4) : null;
+    }).filter(Boolean);
+  }
   function beliBanyak(S, foto) {
     var utama = S.kel.belanja === 'kemasan' ? 'kemasan' : 'bahan', totalStruk = 0;
     var f = buka('Catat belanja', h`<div class="berdua">${tglInput(tglAwal(S))}${isian('Toko', h`<input name="toko">`)}</div>
       <button type="button" class="tombol kedua" id="ambilFoto">${A.ikon('foto')}<span>Isi dari foto struk</span></button><p class="kabar" role="status" hidden></p>
       <div id="barisBeli"></div><button type="button" class="tombol kedua" id="tambahBaris">${A.ikon('tambah')}Tambah barang</button>
       <dl class="total"><div class="tebal"><dt>Total</dt><dd class="angka" id="tBeli"></dd></div></dl>${kaki(false, 'Simpan belanja')}`, function (v) {
-      var daftar = [], baru = {}, jumlah = 0;
+      var daftar = [], baru = {}, jumlah = 0, harga = [];
       f.querySelectorAll('.baris-beli').forEach(function (b, i) {
         var x = baca(b), ke = 'Baris ' + (i + 1); if (!x.pilih && !x.qty && !x.total && !x.nama) return;
         if (!x.pilih) throw new Error(ke + ': pilih barangnya.');
@@ -162,9 +178,10 @@
         if (!(x.qty > 0)) throw new Error(ke + ' (' + nama + '): isi jumlahnya.');
         if (!x.total && !b.dataset.gratis) { b.dataset.gratis = 1; throw new Error(ke + ' (' + nama + '): harganya kosong. Tekan Simpan sekali lagi kalau memang gratis.'); }
         daftar.push({ tab: 'Pembelian', tgl: v.tgl, kel: kel, nama: nama, merk: x.merk || v.toko, qty: x.qty, total: x.total, cat: '' });
+        harga.push({ kel: kel, nama: nama, qty: x.qty, total: x.total, patok: x.patok });
       });
       if (!jumlah) throw new Error('Isi minimal satu barang.');
-      return Data.simpan(daftar).then(function () { selesai(v.tgl); return jumlah + ' barang tersimpan'; });
+      return Data.simpan(daftar.concat(hargaDariBelanja(v.tgl, harga))).then(function () { selesai(v.tgl); return jumlah + ' barang tersimpan'; });
     });
     f.closest('dialog').classList.add('lebar');
     f.closest('dialog').addEventListener('close', function () { this.classList.remove('lebar'); }, { once: true });
@@ -173,7 +190,7 @@
     function baca(b) {
       function a(k) { return b.querySelector('[data-k=' + k + ']').value.trim(); }
       var kel = b.dataset.kel, isi = a('nama') || a('qty') || a('total');
-      return { pilih: kel === 'biaya' ? (isi ? 'biaya|' : '') : a('pilih'), nama: a('nama'), satuan: a('satuan'), merk: a('merk'), qty: n(A.baca(a('qty'))), total: n(A.baca(a('total'))) };
+      return { pilih: kel === 'biaya' ? (isi ? 'biaya|' : '') : a('pilih'), nama: a('nama'), satuan: a('satuan'), merk: a('merk'), qty: n(A.baca(a('qty'))), total: n(A.baca(a('total'))), patok: !b.querySelector('.patok').hidden && b.querySelector('.patok input').checked };
     }
     function baris(x) {
       x = x || {}; var d = document.createElement('div'), akhir = wadah.lastElementChild; d.className = 'baris-beli';
@@ -185,7 +202,8 @@
         <div class="b-baru"><label><span>Nama</span><input data-k="nama" value="${x.nama}"></label><label class="b-satuan"><span>Satuan</span><input data-k="satuan" value="${x.satuan}" autocapitalize="off" placeholder="gram, pcs"></label></div>
         <label class="b-merk"><span>Merk</span><input data-k="merk" value="${x.merk}"></label>
         <label><span data-sat>Isi</span><input data-k="qty" data-angka="qty" inputmode="decimal" value="${A.tulisan(x.qty || '')}" placeholder="0"></label>
-        <label><span>Total harga</span><input data-k="total" data-angka="uang" inputmode="numeric" value="${A.tulisan(x.total || '')}" placeholder="0"></label><p class="hint"></p>`);
+        <label><span>Total harga</span><input data-k="total" data-angka="uang" inputmode="numeric" value="${A.tulisan(x.total || '')}" placeholder="0"></label><p class="hint"></p>
+        <label class="patok" hidden><input type="checkbox"><span></span></label>`);
       function isiPilihan(nilai) {
         var kel = d.dataset.kel; if (kel === 'biaya') { A.pasang(d.querySelector('select'), ''); return; }
         A.pasang(d.querySelector('select'), h`<option value="">Pilih ${kel}</option><option value="${kel}|${BARU}" ${nilai === kel + '|' + BARU ? 'selected' : ''}>Tambah ${kel} baru…</option>
@@ -212,6 +230,8 @@
         var h1 = x.qty && x.total && kel !== 'biaya' ? x.total / x.qty : 0, lama = r ? Data.hargaRata(kel, nama) : 0, jauh = h1 && lama && (h1 > lama * 2 || h1 < lama / 2);
         var p = b.querySelector('.hint'); p.classList.toggle('jauh', !!jauh);
         p.textContent = h1 ? 'Jadi ' + A.hargaSatuan(h1) + '/' + (sat || 'satuan') + '' + (jauh ? '. Beda jauh, cek lagi isi dan harganya.' : '') : '';
+        var pt = b.querySelector('.patok'); pt.hidden = !(h1 && sk && sk.akhir > 0);
+        if (!pt.hidden) pt.querySelector('span').textContent = 'Pakai ' + A.hargaSatuan(h1) + '/' + sat + ' untuk semua stok barang ini (stok lama ' + A.qty(sk.akhir) + ' ' + sat + ' ikut)';
         b.classList.toggle('kurang', !!x.pilih && b.dataset.foto === '1' && (!x.qty && kel !== 'biaya' || !x.total));
       });
       f.querySelector('#tBeli').textContent = A.rp(t) + (totalStruk && Math.abs(totalStruk - t) > 1 ? ' (di struk ' + A.rp(totalStruk) + ')' : '');
