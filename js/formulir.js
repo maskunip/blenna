@@ -428,9 +428,9 @@
   // -------------------------------------------------------------- batas stok minimum
   function minimum(kel) {
     var d = barang(kel);
-    buka('Batas minimum ' + kel, h`<p class="hint" style="margin:0">Isi barang yang ingin diingatkan saja. Kosongkan kalau tidak perlu.</p><ul class="opname isi-pakai">${d.map(function (r, i) {
+    buka('Batas minimum ' + kel, h`<p class="hint" style="margin:0">Bahan yang ada di resep sudah diingatkan otomatis. Isi di sini kalau ingin diingatkan lebih awal, atau untuk barang di luar resep.</p><ul class="opname isi-pakai">${d.map(function (r, i) {
       var s = Data.stokKini(kel, r.nama);
-      return h`<li><label for="m${i}"><span class="nama">${r.nama}</span><span class="ket">stok ${A.qty(s ? s.akhir : 0)} ${r.satuan}</span></label><input id="m${i}" name="m${i}" data-angka="qty" inputmode="decimal" value="${A.tulisan(Data.minimum(Hitung.kunci(kel, r.nama)) || '')}" placeholder="-"></li>`;
+      return h`<li><label for="m${i}"><span class="nama">${r.nama}</span><span class="ket">stok ${A.qty(s ? s.akhir : 0)} ${r.satuan}${Data.kebutuhan(Hitung.kunci(kel, r.nama)) > 0 && ', satu resep butuh ' + A.qty(Data.kebutuhan(Hitung.kunci(kel, r.nama)))}</span></label><input id="m${i}" name="m${i}" data-angka="qty" inputmode="decimal" value="${A.tulisan(Data.minimum(Hitung.kunci(kel, r.nama)) || '')}" placeholder="-"></li>`;
     })}</ul>${kaki(false)}`, function (v) {
       var daftar = d.map(function (r, i) { var k = Hitung.kunci(kel, r.nama), x = n(A.baca(v['m' + i])); return x === Data.minimum(k) ? null : Data.catatanMinimum(k, x); }).filter(Boolean);
       return (daftar.length ? Data.simpan(daftar) : Promise.resolve()).then(function () { return 'Batas minimum tersimpan'; });

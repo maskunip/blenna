@@ -231,7 +231,29 @@
       margin: jual ? (jual - hpp) / jual : 0, markup: hpp ? (jual - hpp) / hpp : 0, tanpaHarga: kosong };
   }
 
-  var api = { hitungResep: hitungResep, hitung: hitung, kunci: kunci, geserBulan: geserBulan, angka: angka };
+  // Kebutuhan terbesar tiap barang untuk membuat satu resep, termasuk bahan dari resep di dalamnya.
+  function kebutuhanResep(daftar) {
+    var peta = {}, maks = {};
+    daftar.forEach(function (r) { peta[r.id] = r; });
+    function isi(r, kali, ke, jejak) {
+      if (jejak.indexOf(r.id) >= 0) return;
+      (r.bahan || []).forEach(function (b) { var k = kunci('bahan', b.nama); ke[k] = (ke[k] || 0) + angka(b.qty) * kali; });
+      (r.kemasan || []).forEach(function (b) { var k = kunci('kemasan', b.nama); ke[k] = (ke[k] || 0) + angka(b.qty) * angka(r.hasil) * kali; });
+      (r.komponen || []).forEach(function (x) { var y = peta[x.id]; if (y && angka(y.hasil) > 0) isi(y, kali * angka(x.qty) / angka(y.hasil), ke, jejak.concat(r.id)); });
+    }
+    daftar.forEach(function (r) {
+      var ke = {}; isi(r, 1, ke, []);
+      Object.keys(ke).forEach(function (k) { if (ke[k] > (maks[k] || 0)) maks[k] = ke[k]; });
+    });
+    return maks;
+  }
+  // Minus, atau setelah dipakai satu resep sisanya kurang dari 50% kebutuhan resep itu, atau sampai di batas yang diisi sendiri.
+  function statusTipis(akhir, butuh, minimum) {
+    if (akhir < 0) return 'minus';
+    return (butuh > 0 && akhir - butuh < butuh * 0.5) || (minimum > 0 && akhir <= minimum) ? 'tipis' : '';
+  }
+
+  var api = { hitungResep: hitungResep, kebutuhanResep: kebutuhanResep, statusTipis: statusTipis, hitung: hitung, kunci: kunci, geserBulan: geserBulan, angka: angka };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.Hitung = api;
 })(typeof window !== 'undefined' ? window : this);

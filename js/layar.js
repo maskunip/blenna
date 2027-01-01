@@ -213,6 +213,7 @@
           ${s.selisih !== 0 && gerak('Koreksi opname', s.selisih, s.nilaiSelisih)}${s.sesuai !== 0 && gerak('Harga baru', 0, s.sesuai)}${gerak('Stok akhir', s.akhir, s.nilai, 'tebal')}</dl>
           <p class="ubah-harga"><button type="button" class="tautan" data-aksi="hargaBaru" data-kel="${s.kel}" data-kunci="${s.kunci}">Ubah harga per ${s.satuan || 'satuan'}</button></p></details></li>`;
       })}</ul>` : kosong('Belum ada stok ' + k, 'Isi stok awal di Pengaturan, atau catat belanja.', h`<a class="tombol kedua" href="#/pengaturan">Buka Pengaturan</a>`)}
+      ${aktif.some(Data.tipis) && h`<p class="catatan">Tipis: setelah dipakai satu resep, sisanya kurang dari 50% kebutuhan resep, atau sudah sampai batas yang Anda isi.</p>`}
       ${diam > 0 && h`<p class="catatan">${diam} ${k} lain tidak punya stok dan tidak bergerak bulan ini.</p>`}
       <p class="catatan">Stok akhir ${A.namaBulan(S.bulan)} otomatis menjadi stok awal ${A.namaBulan(Hitung.geserBulan(S.bulan, 1))}.</p>`;
     function gerak(nama, q, v, kelas) {
@@ -287,7 +288,7 @@
         <details class="lipat"><summary><span>Stok awal${A.ikon('turun')}</span><span class="ket">${sa.length}</span></summary><ul class="daftar">${sa.map(function (r) {
           return h`<li><button type="button" data-aksi="ubahAwal" data-id="${r.id}"><span class="nama">${r.nama}</span><span class="angka">${uang(r.nilai)}</span><span class="ket">${A.namaBulan(r.bulan, true)}, ${qty(n(r.qty))} ${satuan(r)}</span></button></li>`;
         })}</ul><button type="button" class="tombol kedua" data-aksi="tambahAwal">Tambah stok awal</button></details></section>
-      <section class="atur"><h2>Batas stok minimum</h2><p>Kalau stok sampai di batas ini, muncul tanda Tipis dan pesan WhatsApp. ${Data.ambil('Pengaturan').filter(function (r) { return r.id.indexOf('min-') === 0; }).length} barang sudah diatur.</p>
+      <section class="atur"><h2>Pengingat stok tipis</h2><p>Otomatis dari resep: barang dianggap tipis kalau setelah dipakai satu resep, sisanya kurang dari 50% kebutuhan resep itu. Untuk barang di luar resep, isi batasnya sendiri. ${Data.ambil('Pengaturan').filter(function (r) { return r.id.indexOf('min-') === 0; }).length} barang punya batas sendiri.</p>
         <div class="tombol-baris"><button type="button" class="tombol kedua" data-aksi="aturMinimum" data-kel="bahan">Atur bahan</button><button type="button" class="tombol kedua" data-aksi="aturMinimum" data-kel="kemasan">Atur kemasan</button></div></section>
       <section class="atur"><h2>Cadangan</h2><p>Unduh semua catatan sebagai satu file, atau masukkan file cadangan.</p>
         <div class="tombol-baris"><button type="button" class="tombol kedua" data-aksi="ekspor">Unduh cadangan</button><button type="button" class="tombol kedua" data-aksi="impor">Masukkan file</button></div></section>

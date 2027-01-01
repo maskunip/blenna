@@ -49,7 +49,7 @@ Jangan pernah menaruh kunci AI di repository ini.
 
 1. Di **Properti skrip** tambahkan `FONNTE_TOKEN` dan `WA_TUJUAN` (nomor penerima).
 2. Pakai `google-sheet/Kode.gs` terbaru, simpan, lalu jalankan fungsi **pasangNotifikasi** sekali dan izinkan aksesnya.
-3. Di aplikasi, isi **Pengaturan > Batas stok minimum**.
+3. Stok tipis dihitung dari resep: setelah dipakai satu resep, sisanya kurang dari 50% kebutuhan resep. Batas sendiri bisa diisi di **Pengaturan > Pengingat stok tipis**.
 
 ## Pakai sehari-hari
 

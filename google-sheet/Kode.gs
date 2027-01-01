@@ -91,7 +91,7 @@ function tesAI() {
 function pasangNotifikasi() {
   hentikanNotifikasi();
   ScriptApp.newTrigger('cekHarian').timeBased().everyDays(1).atHour(8).create();
-  kirimWA_('Notifikasi Aplikasi UMKM aktif.\n\nSetiap pagi stok dicek. Pesan hanya dikirim kalau ada stok tipis. Rekap bulanan dikirim di awal bulan.');
+  kirimWA_('Notifikasi Aplikasi UMKM aktif.\n\nStok tipis dan stok minus diingatkan setiap pagi sampai dibelanjakan. Rekap bulanan dikirim di awal bulan.');
   Logger.log('Berhasil. Pesan tes sudah dikirim ke Fonnte, cek WhatsApp penerima.');
 }
 
@@ -103,11 +103,9 @@ function cekHarian() {
   var p = PropertiesService.getScriptProperties(), zona = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), kini = new Date();
   var hari = Utilities.formatDate(kini, zona, 'yyyy-MM-dd'), bulan = hari.slice(0, 7), tgl = Number(hari.slice(8)), lalu = Hitung.geserBulan(bulan, -1), d = dataHitung_();
 
-  var tipis = stokTipis_(d, bulan), kunci = tipis.map(function (x) { return x.kunci; });
-  var dulu = JSON.parse(p.getProperty('WA_TIPIS') || '[]'), baru = kunci.some(function (k) { return dulu.indexOf(k) < 0; });
-  // Kirim kalau ada barang yang baru menipis, lalu ingatkan lagi setiap Senin selama belum dibeli.
-  if (tipis.length && (baru || Utilities.formatDate(kini, zona, 'u') === '1')) kirimWA_(pesanTipis_(tipis));
-  p.setProperty('WA_TIPIS', JSON.stringify(kunci));
+  // Diingatkan setiap hari sampai stoknya cukup lagi: sudah dibelanjakan, atau dibetulkan lewat opname.
+  var tipis = stokTipis_(d, bulan);
+  if (tipis.length) kirimWA_(pesanTipis_(tipis));
 
   if (tgl <= 5 && p.getProperty('WA_REKAP') !== lalu) { kirimWA_(pesanRekap_(d, lalu)); p.setProperty('WA_REKAP', lalu); }
   if (Utilities.formatDate(new Date(kini.getTime() + 864e5), zona, 'dd') === '01') {
@@ -117,7 +115,7 @@ function cekHarian() {
 
 function kirimStokTipis() {
   var t = stokTipis_(dataHitung_(), bulanIni_());
-  kirimWA_(t.length ? pesanTipis_(t) : 'Semua stok masih di atas batas minimum.'); kabar_();
+  kirimWA_(t.length ? pesanTipis_(t) : 'Tidak ada stok tipis atau minus.'); kabar_();
 }
 function kirimRekapBulanIni() { kirimWA_(pesanRekap_(dataHitung_(), bulanIni_())); kabar_(); }
 function kirimRekapBulanLalu() { kirimWA_(pesanRekap_(dataHitung_(), Hitung.geserBulan(bulanIni_(), -1))); kabar_(); }
@@ -167,7 +165,7 @@ function kirimWA_(pesan) {
 
 /** Membaca semua tab menjadi bentuk yang sama dengan yang dipakai aplikasi di HP. */
 function dataHitung_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet(), d = { HargaBaru: [], minimum: {} };
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), d = { HargaBaru: [], minimum: {}, resep: [] };
   Object.keys(KOLOM).forEach(function (tab) {
     d[tab] = baca_(lembar_(ss, tab), tab).filter(function (b) { return b[0] !== ''; }).map(function (b) { return jadiObjek_(tab, b); }).filter(function (r) {
       if (r.hapus || 'tgl' in r && !/^\d{4}-\d{2}-\d{2}$/.test(r.tgl) || 'bulan' in r && !/^\d{4}-\d{2}$/.test(r.bulan)) return false;
@@ -179,26 +177,26 @@ function dataHitung_() {
     if (r.id === 'kas_awal') d.kasAwal = n;
     if (r.id === 'nama_usaha') d.usaha = r.nilai;
     if (m) d.HargaBaru.push({ bulan: m[1], kel: m[2], nama: m[3], harga: n });
+    if (r.id.indexOf('resep-') === 0) { try { var x = JSON.parse(r.nilai); x.id = r.id; d.resep.push(x); } catch (e) { /* lewati resep rusak */ } }
     if (r.id.indexOf('min-') === 0 && n > 0) d.minimum[r.id.slice(4)] = n;
   });
   return d;
 }
 
 function stokTipis_(d, bulan) {
-  var s = Hitung.hitung(d).bulan(bulan).stok;
-  return Object.keys(d.minimum).filter(function (k) { return s[k] && s[k].akhir <= d.minimum[k]; })
-    .map(function (k) { return { kunci: k, nama: s[k].nama, kel: s[k].kel, satuan: s[k].satuan, akhir: s[k].akhir, min: d.minimum[k] }; })
-    .sort(function (a, b) { return a.kel < b.kel ? -1 : a.kel > b.kel ? 1 : a.akhir / a.min - b.akhir / b.min; });
+  var s = Hitung.hitung(d).bulan(bulan).stok, butuh = Hitung.kebutuhanResep(d.resep);
+  return Object.keys(s).map(function (k) {
+    return { nama: s[k].nama, kel: s[k].kel, satuan: s[k].satuan, akhir: s[k].akhir, butuh: butuh[k] || 0, min: d.minimum[k] || 0,
+      status: Hitung.statusTipis(s[k].akhir, butuh[k] || 0, d.minimum[k] || 0) };
+  }).filter(function (x) { return x.status; }).sort(function (a, b) { return a.nama.toLowerCase() < b.nama.toLowerCase() ? -1 : 1; });
 }
 function pesanTipis_(t) {
-  var h = '*Stok tipis*';
-  ['bahan', 'kemasan'].forEach(function (kel) {
-    var x = t.filter(function (r) { return r.kel === kel; });
-    if (x.length) h += '\n\n' + (kel === 'bahan' ? 'Bahan' : 'Kemasan') + ':' + x.map(function (r) {
-      return '\n- ' + r.nama + ': ' + (r.akhir <= 0 ? 'habis' : 'sisa ' + jumlah_(r.akhir) + ' ' + r.satuan) + ' (batas ' + jumlah_(r.min) + ')';
-    }).join('');
-  });
-  return h;
+  function bagian(judul, x, baris) { return x.length ? '\n\n' + judul + x.map(function (r) { return '\n- ' + r.nama + ': ' + baris(r); }).join('') : ''; }
+  function sisa(r) { return (r.akhir === 0 ? 'habis' : 'sisa ' + jumlah_(r.akhir) + ' ' + r.satuan) + (r.min && r.akhir <= r.min ? ', batas ' + jumlah_(r.min) : ', satu resep butuh ' + jumlah_(r.butuh)); }
+  function pilih(status, kel) { return t.filter(function (r) { return r.status === status && (!kel || r.kel === kel); }); }
+  return '*Stok perlu dibeli atau dicek*' + bagian('Bahan tipis:', pilih('tipis', 'bahan'), sisa) + bagian('Kemasan tipis:', pilih('tipis', 'kemasan'), sisa) +
+    bagian('Stok minus (catat belanjanya atau isi opname):', pilih('minus'), function (r) { return 'minus ' + jumlah_(-r.akhir) + ' ' + r.satuan; }) +
+    '\n\nDiingatkan tiap pagi sampai stoknya cukup.';
 }
 function pesanRekap_(d, bulan) {
   var r = Hitung.hitung(d).bulan(bulan), opname = d.Opname.some(function (o) { return o.bulan === bulan; });
@@ -641,7 +639,29 @@ function sync_(isi) {
       margin: jual ? (jual - hpp) / jual : 0, markup: hpp ? (jual - hpp) / hpp : 0, tanpaHarga: kosong };
   }
 
-  var api = { hitungResep: hitungResep, hitung: hitung, kunci: kunci, geserBulan: geserBulan, angka: angka };
+  // Kebutuhan terbesar tiap barang untuk membuat satu resep, termasuk bahan dari resep di dalamnya.
+  function kebutuhanResep(daftar) {
+    var peta = {}, maks = {};
+    daftar.forEach(function (r) { peta[r.id] = r; });
+    function isi(r, kali, ke, jejak) {
+      if (jejak.indexOf(r.id) >= 0) return;
+      (r.bahan || []).forEach(function (b) { var k = kunci('bahan', b.nama); ke[k] = (ke[k] || 0) + angka(b.qty) * kali; });
+      (r.kemasan || []).forEach(function (b) { var k = kunci('kemasan', b.nama); ke[k] = (ke[k] || 0) + angka(b.qty) * angka(r.hasil) * kali; });
+      (r.komponen || []).forEach(function (x) { var y = peta[x.id]; if (y && angka(y.hasil) > 0) isi(y, kali * angka(x.qty) / angka(y.hasil), ke, jejak.concat(r.id)); });
+    }
+    daftar.forEach(function (r) {
+      var ke = {}; isi(r, 1, ke, []);
+      Object.keys(ke).forEach(function (k) { if (ke[k] > (maks[k] || 0)) maks[k] = ke[k]; });
+    });
+    return maks;
+  }
+  // Minus, atau setelah dipakai satu resep sisanya kurang dari 50% kebutuhan resep itu, atau sampai di batas yang diisi sendiri.
+  function statusTipis(akhir, butuh, minimum) {
+    if (akhir < 0) return 'minus';
+    return (butuh > 0 && akhir - butuh < butuh * 0.5) || (minimum > 0 && akhir <= minimum) ? 'tipis' : '';
+  }
+
+  var api = { hitungResep: hitungResep, kebutuhanResep: kebutuhanResep, statusTipis: statusTipis, hitung: hitung, kunci: kunci, geserBulan: geserBulan, angka: angka };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.Hitung = api;
 })(typeof window !== 'undefined' ? window : this);
