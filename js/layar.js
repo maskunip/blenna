@@ -207,7 +207,7 @@
         ${tanpa.length > 0 && h`<p>${tanpa.length} ada stok tetapi belum ada harga, jadi nilainya Rp0.</p>`}</div>`}
       ${aktif.length ? h`<ul class="daftar stok">${aktif.map(function (s) {
         var an = Data.anomali(s);
-        return h`<li class="${an ? 'anomali' : ''}"><details><summary><span class="nama">${s.nama}${an && h` <b class="cap">${an === 'minus' ? 'Minus' : 'Tanpa harga'}</b>`}</span><span class="angka ${s.akhir < 0 ? 'minus' : ''}">${qty(s.akhir)} ${s.satuan}</span>
+        return h`<li class="${an ? 'anomali' : ''}"><details><summary><span class="nama">${s.nama}${an && h` <b class="cap">${an === 'minus' ? 'Minus' : 'Tanpa harga'}</b>`}${Data.tipis(s) && h` <b class="cap tipis">Tipis</b>`}</span><span class="angka ${s.akhir < 0 ? 'minus' : ''}">${qty(s.akhir)} ${s.satuan}</span>
           <span class="ket">${s.harga ? (s.hargaBaru ? 'harga baru ' : 'rata-rata ') + A.hargaSatuan(s.harga) + '/' + (s.satuan || 'satuan') : 'belum ada harga beli'}</span><span class="ket angka">${rp(s.nilai)}</span></summary>
           <dl class="anak">${gerak('Stok awal', s.awal, s.nilaiAwal)}${gerak('Belanja', s.beli, s.nilaiBeli)}${gerak('Dipakai', -s.pakai, -s.pakai * s.hargaRata)}
           ${s.selisih !== 0 && gerak('Koreksi opname', s.selisih, s.nilaiSelisih)}${s.sesuai !== 0 && gerak('Harga baru', 0, s.sesuai)}${gerak('Stok akhir', s.akhir, s.nilai, 'tebal')}</dl>
@@ -287,6 +287,8 @@
         <details class="lipat"><summary><span>Stok awal${A.ikon('turun')}</span><span class="ket">${sa.length}</span></summary><ul class="daftar">${sa.map(function (r) {
           return h`<li><button type="button" data-aksi="ubahAwal" data-id="${r.id}"><span class="nama">${r.nama}</span><span class="angka">${uang(r.nilai)}</span><span class="ket">${A.namaBulan(r.bulan, true)}, ${qty(n(r.qty))} ${satuan(r)}</span></button></li>`;
         })}</ul><button type="button" class="tombol kedua" data-aksi="tambahAwal">Tambah stok awal</button></details></section>
+      <section class="atur"><h2>Batas stok minimum</h2><p>Kalau stok sampai di batas ini, muncul tanda Tipis dan pesan WhatsApp. ${Data.ambil('Pengaturan').filter(function (r) { return r.id.indexOf('min-') === 0; }).length} barang sudah diatur.</p>
+        <div class="tombol-baris"><button type="button" class="tombol kedua" data-aksi="aturMinimum" data-kel="bahan">Atur bahan</button><button type="button" class="tombol kedua" data-aksi="aturMinimum" data-kel="kemasan">Atur kemasan</button></div></section>
       <section class="atur"><h2>Cadangan</h2><p>Unduh semua catatan sebagai satu file, atau masukkan file cadangan.</p>
         <div class="tombol-baris"><button type="button" class="tombol kedua" data-aksi="ekspor">Unduh cadangan</button><button type="button" class="tombol kedua" data-aksi="impor">Masukkan file</button></div></section>
       <section class="atur"><h2>Hapus data di HP ini</h2><p>${sambung ? 'Data di spreadsheet tidak ikut terhapus.' : 'Data belum tersambung ke spreadsheet, jadi unduh cadangan dulu.'}</p>

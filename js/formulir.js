@@ -425,6 +425,18 @@
     f.addEventListener('input', segar); f.addEventListener('change', segar); segar();
   }
 
+  // -------------------------------------------------------------- batas stok minimum
+  function minimum(kel) {
+    var d = barang(kel);
+    buka('Batas minimum ' + kel, h`<p class="hint" style="margin:0">Isi barang yang ingin diingatkan saja. Kosongkan kalau tidak perlu.</p><ul class="opname isi-pakai">${d.map(function (r, i) {
+      var s = Data.stokKini(kel, r.nama);
+      return h`<li><label for="m${i}"><span class="nama">${r.nama}</span><span class="ket">stok ${A.qty(s ? s.akhir : 0)} ${r.satuan}</span></label><input id="m${i}" name="m${i}" data-angka="qty" inputmode="decimal" value="${A.tulisan(Data.minimum(Hitung.kunci(kel, r.nama)) || '')}" placeholder="-"></li>`;
+    })}</ul>${kaki(false)}`, function (v) {
+      var daftar = d.map(function (r, i) { var k = Hitung.kunci(kel, r.nama), x = n(A.baca(v['m' + i])); return x === Data.minimum(k) ? null : Data.catatanMinimum(k, x); }).filter(Boolean);
+      return (daftar.length ? Data.simpan(daftar) : Promise.resolve()).then(function () { return 'Batas minimum tersimpan'; });
+    });
+  }
+
   // -------------------------------------------------------------- harga baru untuk stok yang ada
   function hargaBaru(S, s) {
     buka('Harga ' + s.nama, h`<p class="hint" style="margin:0">Stok ${A.qty(s.akhir)} ${s.satuan} di akhir ${A.namaBulan(S.bulan)} dinilai dengan harga ini, lalu dipakai untuk bulan berikutnya dan resep. Laba tidak berubah.</p>
@@ -452,6 +464,7 @@
       });
       var ac = n(A.baca(v.acuan)), lamaAc = ada ? Data.acuan(kel, r.nama) : 0, ganti = ada && Hitung.kunci(kel, r.nama) !== k;
       if (ac !== lamaAc || ganti && ac) daftar.push(Data.catatanAcuan(kel, v.nama, ac));
+      if (ganti && Data.minimum(kunciLama)) daftar.push(Data.catatanMinimum(k, Data.minimum(kunciLama)), Data.catatanMinimum(kunciLama, 0));
       if (ganti) Data.hargaBaru().forEach(function (x) {
         if (Hitung.kunci(x.kel, x.nama) === kunciLama) daftar.push(Data.catatanHarga(x.bulan, kel, v.nama, x.harga), Data.catatanHarga(x.bulan, kel, r.nama, 0));
       });
@@ -475,5 +488,5 @@
     f.addEventListener('change', function (e) { if (e.target.name === 'kel') A.pasang(f.querySelector('#pilihAwal'), isian('Nama', pilihBarang(e.target.value, '', true))); });
   }
 
-  window.Formulir = { jual: jual, beli: beli, beliBanyak: beliBanyak, biaya: biaya, pakaiBanyak: pakaiBanyak, pakai: pakai, resep: resep, hargaBaru: hargaBaru, master: master, awal: awal };
+  window.Formulir = { jual: jual, beli: beli, beliBanyak: beliBanyak, biaya: biaya, pakaiBanyak: pakaiBanyak, pakai: pakai, resep: resep, hargaBaru: hargaBaru, minimum: minimum, master: master, awal: awal };
 })();

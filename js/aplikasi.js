@@ -44,6 +44,7 @@
     tambahBiaya: function () { F.biaya(S); }, ubahBiaya: function (d) { F.biaya(S, Data.satu(d.id)); },
     tambahPakai: function () { F.pakaiBanyak(S); }, ubahPakai: function (d) { F.pakai(S, Data.satu(d.id)); },
     tambahResep: function () { F.resep(); }, gabungResep: function () { F.resep(null, true); }, ubahResep: function (d) { F.resep(Data.resep().filter(function (r) { return r.id === d.id; })[0]); },
+    aturMinimum: function (d) { F.minimum(d.kel); },
     hargaBaru: function (d) { F.hargaBaru(S, Data.hitungan().bulan(S.bulan).stok[d.kunci]); },
     tambahMaster: function (d) { F.master(d.kel); }, ubahMaster: function (d) { F.master(null, Data.satu(d.id)); },
     tambahAwal: function () { F.awal(); }, ubahAwal: function (d) { F.awal(Data.satu(d.id)); },

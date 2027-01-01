@@ -26,6 +26,10 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Aplikasi UMKM')
     .addItem('Lihat kode akses', 'lihatKode')
     .addItem('Ganti kode akses', 'gantiKode')
+    .addSeparator()
+    .addItem('WhatsApp: kirim stok tipis', 'kirimStokTipis')
+    .addItem('WhatsApp: kirim rekap bulan ini', 'kirimRekapBulanIni')
+    .addItem('WhatsApp: kirim rekap bulan lalu', 'kirimRekapBulanLalu')
     .addToUi();
 }
 
@@ -78,6 +82,47 @@ function tesAI() {
   });
 }
 
+// ---------------------------------------------------------------- WhatsApp lewat Fonnte
+// Isi di Setelan project > Properti skrip:
+//   FONNTE_TOKEN  token perangkat dari fonnte.com
+//   WA_TUJUAN     nomor penerima, misalnya 0812xxxx (boleh beberapa, pisahkan dengan koma)
+// Lalu jalankan pasangNotifikasi satu kali. Untuk mematikan, jalankan hentikanNotifikasi.
+
+function pasangNotifikasi() {
+  hentikanNotifikasi();
+  ScriptApp.newTrigger('cekHarian').timeBased().everyDays(1).atHour(8).create();
+  kirimWA_('Notifikasi Aplikasi UMKM aktif.\n\nSetiap pagi stok dicek. Pesan hanya dikirim kalau ada stok tipis. Rekap bulanan dikirim di awal bulan.');
+  Logger.log('Berhasil. Pesan tes sudah dikirim ke Fonnte, cek WhatsApp penerima.');
+}
+
+function hentikanNotifikasi() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cekHarian') ScriptApp.deleteTrigger(t); });
+}
+
+function cekHarian() {
+  var p = PropertiesService.getScriptProperties(), zona = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), kini = new Date();
+  var hari = Utilities.formatDate(kini, zona, 'yyyy-MM-dd'), bulan = hari.slice(0, 7), tgl = Number(hari.slice(8)), lalu = Hitung.geserBulan(bulan, -1), d = dataHitung_();
+
+  var tipis = stokTipis_(d, bulan), kunci = tipis.map(function (x) { return x.kunci; });
+  var dulu = JSON.parse(p.getProperty('WA_TIPIS') || '[]'), baru = kunci.some(function (k) { return dulu.indexOf(k) < 0; });
+  // Kirim kalau ada barang yang baru menipis, lalu ingatkan lagi setiap Senin selama belum dibeli.
+  if (tipis.length && (baru || Utilities.formatDate(kini, zona, 'u') === '1')) kirimWA_(pesanTipis_(tipis));
+  p.setProperty('WA_TIPIS', JSON.stringify(kunci));
+
+  if (tgl <= 5 && p.getProperty('WA_REKAP') !== lalu) { kirimWA_(pesanRekap_(d, lalu)); p.setProperty('WA_REKAP', lalu); }
+  if (Utilities.formatDate(new Date(kini.getTime() + 864e5), zona, 'dd') === '01') {
+    kirimWA_('Hari ini hari terakhir ' + namaBulan_(bulan) + '.\n\nWaktunya opname: hitung stok yang ada, lalu isi di tab Opname. Rekapnya dikirim besok pagi.');
+  }
+}
+
+function kirimStokTipis() {
+  var t = stokTipis_(dataHitung_(), bulanIni_());
+  kirimWA_(t.length ? pesanTipis_(t) : 'Semua stok masih di atas batas minimum.'); kabar_();
+}
+function kirimRekapBulanIni() { kirimWA_(pesanRekap_(dataHitung_(), bulanIni_())); kabar_(); }
+function kirimRekapBulanLalu() { kirimWA_(pesanRekap_(dataHitung_(), Hitung.geserBulan(bulanIni_(), -1))); kabar_(); }
+function kabar_() { try { SpreadsheetApp.getUi().alert('Pesan WhatsApp sudah dikirim ke Fonnte.'); } catch (e) { Logger.log('Pesan WhatsApp sudah dikirim ke Fonnte.'); } }
+
 /** Baris yang diketik langsung di spreadsheet ikut terbaca aplikasi. */
 function onEdit(e) {
   var sh = e.range.getSheet(), nama = sh.getName();
@@ -102,6 +147,68 @@ function onEdit(e) {
 
 function balas_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function bulanIni_() { return Utilities.formatDate(new Date(), SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM'); }
+function namaBulan_(b) {
+  return ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][Number(b.slice(5)) - 1] + ' ' + b.slice(0, 4);
+}
+function rupiah_(x) { x = Math.round(x) || 0; return (x < 0 ? '-' : '') + 'Rp' + String(Math.abs(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function jumlah_(x) { var s = String(Math.round(x * 100) / 100).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (s[1] ? ',' + s[1] : ''); }
+
+function kirimWA_(pesan) {
+  var p = PropertiesService.getScriptProperties(), token = (p.getProperty('FONNTE_TOKEN') || '').trim(), tujuan = (p.getProperty('WA_TUJUAN') || '').trim();
+  if (!token || !tujuan) throw new Error('Isi dulu FONNTE_TOKEN dan WA_TUJUAN di Setelan project > Properti skrip.');
+  var r = UrlFetchApp.fetch('https://api.fonnte.com/send', { method: 'post', headers: { Authorization: token },
+    payload: { target: tujuan, message: pesan, countryCode: '62' }, muteHttpExceptions: true }), j;
+  try { j = JSON.parse(r.getContentText()); } catch (e) { j = {}; }
+  if (!j.status) throw new Error('Fonnte menolak: ' + (j.reason || 'kode ' + r.getResponseCode()));
+}
+
+/** Membaca semua tab menjadi bentuk yang sama dengan yang dipakai aplikasi di HP. */
+function dataHitung_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), d = { HargaBaru: [], minimum: {} };
+  Object.keys(KOLOM).forEach(function (tab) {
+    d[tab] = baca_(lembar_(ss, tab), tab).filter(function (b) { return b[0] !== ''; }).map(function (b) { return jadiObjek_(tab, b); }).filter(function (r) {
+      if (r.hapus || 'tgl' in r && !/^\d{4}-\d{2}-\d{2}$/.test(r.tgl) || 'bulan' in r && !/^\d{4}-\d{2}$/.test(r.bulan)) return false;
+      return !('kel' in r) || (r.kel === 'bahan' || r.kel === 'kemasan') && !!r.nama;
+    });
+  });
+  d.Pengaturan.forEach(function (r) {
+    var n = Number(String(r.nilai).replace(',', '.')), m = /^nilai-(\d{4}-\d{2})-(bahan|kemasan)\|(.+)$/.exec(r.id);
+    if (r.id === 'kas_awal') d.kasAwal = n;
+    if (r.id === 'nama_usaha') d.usaha = r.nilai;
+    if (m) d.HargaBaru.push({ bulan: m[1], kel: m[2], nama: m[3], harga: n });
+    if (r.id.indexOf('min-') === 0 && n > 0) d.minimum[r.id.slice(4)] = n;
+  });
+  return d;
+}
+
+function stokTipis_(d, bulan) {
+  var s = Hitung.hitung(d).bulan(bulan).stok;
+  return Object.keys(d.minimum).filter(function (k) { return s[k] && s[k].akhir <= d.minimum[k]; })
+    .map(function (k) { return { kunci: k, nama: s[k].nama, kel: s[k].kel, satuan: s[k].satuan, akhir: s[k].akhir, min: d.minimum[k] }; })
+    .sort(function (a, b) { return a.kel < b.kel ? -1 : a.kel > b.kel ? 1 : a.akhir / a.min - b.akhir / b.min; });
+}
+function pesanTipis_(t) {
+  var h = '*Stok tipis*';
+  ['bahan', 'kemasan'].forEach(function (kel) {
+    var x = t.filter(function (r) { return r.kel === kel; });
+    if (x.length) h += '\n\n' + (kel === 'bahan' ? 'Bahan' : 'Kemasan') + ':' + x.map(function (r) {
+      return '\n- ' + r.nama + ': ' + (r.akhir <= 0 ? 'habis' : 'sisa ' + jumlah_(r.akhir) + ' ' + r.satuan) + ' (batas ' + jumlah_(r.min) + ')';
+    }).join('');
+  });
+  return h;
+}
+function pesanRekap_(d, bulan) {
+  var r = Hitung.hitung(d).bulan(bulan), opname = d.Opname.some(function (o) { return o.bulan === bulan; });
+  var b = ['*Rekap ' + namaBulan_(bulan) + '*' + (d.usaha ? '\n' + d.usaha : ''), '',
+    'Terjual: ' + jumlah_(r.pcs) + ' pcs', 'Omset: ' + rupiah_(r.omset), 'HPP: ' + rupiah_(r.hpp), 'Laba kotor: ' + rupiah_(r.labaKotor)];
+  if (Math.round(r.selisihStok)) b.push('Selisih stok: ' + rupiah_(r.selisihStok));
+  b.push('Biaya penjualan: ' + rupiah_(r.biayaJual), 'Biaya usaha: ' + rupiah_(r.totalBiaya), '*' + (r.labaBersih < 0 ? 'Rugi' : 'Laba') + ' bersih: ' + rupiah_(Math.abs(r.labaBersih)) + '*', '',
+    'Belanja bahan dan kemasan: ' + rupiah_(r.bahan.beli + r.kemasan.beli), 'Nilai stok akhir: ' + rupiah_(r.bahan.akhir + r.kemasan.akhir));
+  if (!opname) b.push('', 'Opname bulan ini belum diisi, jadi angkanya masih bisa berubah.');
+  return b.join('\n');
 }
 
 var SKEMA = {
@@ -298,3 +405,243 @@ function sync_(isi) {
     kunci.releaseLock();
   }
 }
+
+// ================================================================ rumus hitung
+// Salinan js/hitung.js supaya angka di WhatsApp sama dengan di aplikasi. Jangan diubah di sini.
+/*
+ * Mesin hitung: stok, HPP, laba rugi, neraca.
+ * Tidak menyentuh tampilan atau penyimpanan, jadi bisa diuji terpisah.
+ *
+ * Aturan:
+ *   harga rata-rata = (nilai stok awal + total belanja) / (qty awal + qty belanja)
+ *   stok sistem     = qty awal + belanja - pemakaian
+ *   stok akhir      = hasil opname kalau ada, kalau tidak = stok sistem
+ *   HPP             = nilai awal + belanja - nilai stok sistem (hanya pemakaian yang dicatat)
+ *   selisih opname  = nilai stok akhir - nilai stok sistem, baris sendiri di laba rugi (lebih +, kurang -)
+ *   stok akhir (qty dan nilai) otomatis menjadi stok awal bulan berikutnya
+ */
+(function (global) {
+  'use strict';
+
+  var KELOMPOK = ['bahan', 'kemasan'];
+
+  function angka(x) { x = Number(x); return isFinite(x) ? x : 0; }
+  function bulat0(x) { return Math.abs(x) < 1e-6 ? 0 : x; }
+  function kunci(kel, nama) { return kel + '|' + String(nama || '').trim().toLowerCase(); }
+  function geserBulan(b, n) {
+    var t = Number(b.slice(0, 4)) * 12 + Number(b.slice(5, 7)) - 1 + n;
+    return Math.floor(t / 12) + '-' + String(t % 12 + 1).padStart(2, '0');
+  }
+
+  function hitung(data) {
+    var gerak = {};      // bulan -> kunci -> {awalQty, awalNilai, beliQty, beliNilai, pakai, fisik}
+    var uang = {};       // bulan -> ringkasan penjualan dan biaya
+    var barang = {};     // kunci -> {kel, nama, satuan}
+    var semuaBulan = {};
+
+    function daftar(kel, nama, satuan) {
+      var k = kunci(kel, nama);
+      if (!barang[k]) barang[k] = { kunci: k, kel: kel, nama: String(nama).trim(), satuan: satuan || '' };
+      return k;
+    }
+    function g(b, k) {
+      semuaBulan[b] = 1;
+      var m = gerak[b] || (gerak[b] = {});
+      return m[k] || (m[k] = { awalQty: 0, awalNilai: 0, beliQty: 0, beliNilai: 0, pakai: 0, fisik: null });
+    }
+    function u(b) {
+      semuaBulan[b] = 1;
+      return uang[b] || (uang[b] = {
+        transaksi: 0, pcs: 0, kotor: 0, diskon: 0, ongkir: 0, subsidi: 0, lain: 0,
+        biaya: {}, totalBiaya: 0, prive: 0, setor: 0
+      });
+    }
+
+    (data.Master || []).forEach(function (r) { daftar(r.kel, r.nama, r.satuan); });
+    (data.StokAwal || []).forEach(function (r) {
+      var x = g(r.bulan, daftar(r.kel, r.nama)); x.awalQty += angka(r.qty); x.awalNilai += angka(r.nilai);
+    });
+    (data.Pembelian || []).forEach(function (r) {
+      var x = g(r.tgl.slice(0, 7), daftar(r.kel, r.nama)); x.beliQty += angka(r.qty); x.beliNilai += angka(r.total);
+    });
+    (data.Pemakaian || []).forEach(function (r) {
+      g(r.tgl.slice(0, 7), daftar(r.kel, r.nama)).pakai += angka(r.qty);
+    });
+    (data.Opname || []).forEach(function (r) {
+      if (r.fisik === '' || r.fisik == null) return;
+      g(r.bulan, daftar(r.kel, r.nama)).fisik = angka(r.fisik);
+    });
+    // Harga baru: stok akhir bulan itu dinilai ulang. Selisihnya masuk modal, bukan laba.
+    var hargaBaru = {};
+    (data.HargaBaru || []).forEach(function (r) {
+      if (!(angka(r.harga) > 0)) return;
+      hargaBaru[r.bulan + '|' + kunci(r.kel, r.nama)] = angka(r.harga); semuaBulan[r.bulan] = 1;
+    });
+    (data.Penjualan || []).forEach(function (r) {
+      var x = u(r.tgl.slice(0, 7));
+      x.transaksi++; x.pcs += angka(r.pcs); x.kotor += angka(r.pcs) * angka(r.harga);
+      x.diskon += angka(r.diskon); x.ongkir += angka(r.ongkir);
+      x.subsidi += angka(r.subsidi); x.lain += angka(r.lain);
+    });
+    (data.Biaya || []).forEach(function (r) {
+      var x = u(r.tgl.slice(0, 7)), n = angka(r.total);
+      if (r.jenis === 'prive') { x.prive += n; return; }
+      if (r.jenis === 'setor') { x.setor += n; return; }
+      var nama = String(r.nama || 'Lainnya').trim();
+      x.biaya[nama] = (x.biaya[nama] || 0) + n; x.totalBiaya += n;
+    });
+
+    var urut = Object.keys(semuaBulan).sort();
+    var hasil = {}, bawa = {}, hargaTerakhir = {}, kas = angka(data.kasAwal), modalAwal = angka(data.kasAwal);
+    var setorBersih = 0, labaTotal = 0, labaTahun = {}, terakhir = null, sesuaiTotal = 0;
+
+    function satuBulan(b) {
+      var gb = gerak[b] || {}, ub = uang[b] || null, stok = {}, r = { bulan: b, adaData: !!(gerak[b] || uang[b]) };
+      var ring = {};
+      KELOMPOK.forEach(function (kel) { ring[kel] = { awal: 0, beli: 0, akhir: 0, koreksi: 0, hpp: 0, sesuai: 0 }; });
+
+      Object.keys(barang).forEach(function (k) {
+        var x = gb[k] || { awalQty: 0, awalNilai: 0, beliQty: 0, beliNilai: 0, pakai: 0, fisik: null };
+        var p = bawa[k] || { qty: 0, nilai: 0 };
+        var qAwal = p.qty + x.awalQty, nAwal = p.nilai + x.awalNilai;
+        modalAwal += x.awalNilai;
+        var qAda = qAwal + x.beliQty, nAda = nAwal + x.beliNilai, harga;
+        // Stok awal minus tidak punya nilai, jadi harga diambil dari belanja bulan ini saja.
+        if (qAwal < 0) harga = x.beliQty > 0 ? x.beliNilai / x.beliQty : (hargaTerakhir[k] || 0);
+        else if (bulat0(qAda) > 0) harga = nAda / qAda;
+        else harga = hargaTerakhir[k] || 0;
+        if (harga > 0) hargaTerakhir[k] = harga;
+
+        var sistem = bulat0(qAda - x.pakai);
+        var akhir = x.fisik === null ? sistem : x.fisik;
+        var nilaiRata = akhir > 0 ? akhir * harga : 0, rata = harga, baru = barang[k] && hargaBaru[b + '|' + k];
+        var nilaiSistem = sistem > 0 ? sistem * rata : 0;
+        if (baru) { harga = baru; hargaTerakhir[k] = baru; }
+        var nilai = baru ? (akhir > 0 ? akhir * baru : 0) : nilaiRata;
+        var selisih = x.fisik === null ? 0 : bulat0(x.fisik - sistem);
+        var s = {
+          kunci: k, kel: barang[k].kel, nama: barang[k].nama, satuan: barang[k].satuan,
+          awal: bulat0(qAwal), nilaiAwal: nAwal, beli: x.beliQty, nilaiBeli: x.beliNilai, pakai: x.pakai,
+          sistem: sistem, fisik: x.fisik, selisih: selisih, nilaiSelisih: nilaiRata - nilaiSistem,
+          akhir: akhir, harga: harga, hargaTerakhir: hargaTerakhir[k] || 0, hargaRata: rata, hargaBaru: baru || 0, sesuai: nilai - nilaiRata, nilai: nilai, hpp: nAda - nilaiSistem
+        };
+        stok[k] = s; bawa[k] = { qty: akhir, nilai: nilai };
+        var t = ring[s.kel];
+        t.awal += nAwal; t.beli += x.beliNilai; t.akhir += nilai; t.koreksi += s.nilaiSelisih; t.hpp += s.hpp; t.sesuai += s.sesuai;
+      });
+
+      var z = ub || { transaksi: 0, pcs: 0, kotor: 0, diskon: 0, ongkir: 0, subsidi: 0, lain: 0, biaya: {}, totalBiaya: 0, prive: 0, setor: 0 };
+      Object.keys(z).forEach(function (n) { r[n] = z[n]; });
+      r.stok = stok; r.bahan = ring.bahan; r.kemasan = ring.kemasan;
+      r.kasMasuk = r.kotor - r.diskon - r.subsidi - r.lain;
+      lengkapi(r);
+
+      kas += r.kasMasuk - r.bahan.beli - r.kemasan.beli - r.totalBiaya - r.prive + r.setor;
+      setorBersih += r.setor - r.prive;
+      sesuaiTotal += r.bahan.sesuai + r.kemasan.sesuai;
+      var th = b.slice(0, 4);
+      labaTahun[th] = (labaTahun[th] || 0) + r.labaBersih; labaTotal += r.labaBersih;
+      r.neraca = {
+        kas: kas, bahan: r.bahan.akhir, kemasan: r.kemasan.akhir,
+        aset: kas + r.bahan.akhir + r.kemasan.akhir,
+        modalAwal: modalAwal, setorBersih: setorBersih, sesuai: sesuaiTotal,
+        labaLalu: labaTotal - labaTahun[th], labaTahunIni: labaTahun[th],
+        modal: modalAwal + setorBersih + labaTotal + sesuaiTotal
+      };
+      return r;
+    }
+
+    function pastikan(b) {
+      if (!terakhir) {
+        var mulai = urut.length && urut[0] < b ? urut[0] : b;
+        hasil[mulai] = satuBulan(mulai); terakhir = mulai;
+      }
+      while (terakhir < b) { terakhir = geserBulan(terakhir, 1); hasil[terakhir] = satuBulan(terakhir); }
+    }
+    if (urut.length) pastikan(urut[urut.length - 1]);
+
+    function bulan(b) {
+      if (urut.length && b < urut[0]) return kosong(b);
+      pastikan(b);
+      return hasil[b] || kosong(b);
+    }
+    function kosong(b) {
+      return hitung({ kasAwal: data.kasAwal, Master: data.Master }).bulan(b);
+    }
+
+    // Gabungan 12 bulan. Stok awal = awal bulan pertama, stok akhir = akhir bulan terakhir.
+    function tahun(th) {
+      var daftarBulan = [], t = { tahun: th, biaya: {} };
+      for (var i = 1; i <= 12; i++) daftarBulan.push(bulan(th + '-' + String(i).padStart(2, '0')));
+      ['transaksi', 'pcs', 'kotor', 'diskon', 'ongkir', 'subsidi', 'lain', 'totalBiaya', 'prive', 'setor'].forEach(function (n) {
+        t[n] = daftarBulan.reduce(function (a, x) { return a + x[n]; }, 0);
+      });
+      daftarBulan.forEach(function (x) {
+        Object.keys(x.biaya).forEach(function (n) { t.biaya[n] = (t.biaya[n] || 0) + x.biaya[n]; });
+      });
+      var ada = daftarBulan.filter(function (x) { return x.adaData; });
+      var a = ada[0] || daftarBulan[0], z = ada[ada.length - 1] || daftarBulan[11];
+      KELOMPOK.forEach(function (kel) {
+        var s = { awal: a[kel].awal, akhir: z[kel].akhir, beli: 0, koreksi: 0, hpp: 0, sesuai: 0 };
+        ada.forEach(function (x) { s.beli += x[kel].beli; s.koreksi += x[kel].koreksi; s.hpp += x[kel].hpp; s.sesuai += x[kel].sesuai; });
+        t[kel] = s;
+      });
+      lengkapi(t);
+      t.daftar = daftarBulan; t.adaData = ada.length > 0; t.sampai = z.bulan; t.neraca = z.neraca;
+      return t;
+    }
+
+    return {
+      bulan: bulan, tahun: tahun, barang: barang,
+      pertama: urut[0] || null, terakhir: urut[urut.length - 1] || null,
+      adaDi: function (b) { return !!semuaBulan[b]; }
+    };
+  }
+
+  // Susunan sama dengan sheet HPP di Excel lama.
+  function lengkapi(r) {
+    r.omset = r.kotor + r.ongkir;
+    r.hpp = r.bahan.hpp + r.kemasan.hpp;
+    r.selisihStok = r.bahan.koreksi + r.kemasan.koreksi;
+    r.labaKotor = r.omset - r.hpp;
+    r.biayaJual = r.ongkir + r.subsidi + r.diskon + r.lain;
+    r.labaOperasi = r.labaKotor + r.selisihStok - r.biayaJual;
+    r.labaBersih = r.labaOperasi - r.totalBiaya;
+    r.margin = r.omset ? r.labaBersih / r.omset : 0;
+  }
+
+  /*
+   * HPP dan harga jual satu resep. hargaStok(kel, nama) memberi harga rata-rata per satuan.
+   * dasar 'jual': margin dihitung dari harga jual. dasar 'hpp': untung ditambahkan di atas HPP.
+   */
+  // cariResep(id) memberi resep lain yang dipakai di dalam resep ini. Nilainya HPP, bukan harga jual.
+  function hitungResep(r, hargaStok, cariResep, jejak) {
+    var kosong = [], rincian = [];
+    jejak = (jejak || []).concat(r.id || []);
+    var olahan = (r.komponen || []).reduce(function (a, k) {
+      var x = cariResep && jejak.indexOf(k.id) < 0 ? cariResep(k.id) : null, y = x && hitungResep(x, hargaStok, cariResep, jejak);
+      if (!y || !y.hpp) kosong.push(x ? x.nama : k.nama || 'resep yang terhapus');
+      if (y) y.tanpaHarga.forEach(function (t) { if (kosong.indexOf(t) < 0) kosong.push(t); });
+      var nilai = y ? angka(k.qty) * y.hpp : 0;
+      rincian.push({ nama: x ? x.nama : k.nama, qty: angka(k.qty), satuan: x && x.satuanHasil || 'pcs', nilai: nilai });
+      return a + nilai;
+    }, 0);
+    function jumlah(daftar, kel) {
+      return (daftar || []).reduce(function (a, x) {
+        var h = x.tetap ? angka(x.harga) : angka(hargaStok(kel, x.nama)) || angka(x.harga);
+        if (!h && angka(x.qty)) kosong.push(x.nama);
+        return a + angka(x.qty) * h;
+      }, 0);
+    }
+    var bahan = jumlah(r.bahan, 'bahan'), hasil = angka(r.hasil), lain = angka(r.lain), kemasan = jumlah(r.kemasan, 'kemasan');
+    var hpp = hasil > 0 ? (olahan + bahan + lain) / hasil + kemasan : 0, m = angka(r.margin) / 100, bulat = angka(r.bulat);
+    var pas = r.dasar === 'hpp' ? hpp * (1 + m) : m < 1 ? hpp / (1 - m) : 0;
+    var jual = bulat > 0 ? Math.ceil((pas - 1e-6) / bulat) * bulat : Math.ceil(pas - 1e-6);
+    return { olahan: olahan, rincian: rincian, bahan: bahan, lain: lain, kemasan: kemasan, hasil: hasil, hpp: hpp, jual: jual, untung: jual - hpp,
+      margin: jual ? (jual - hpp) / jual : 0, markup: hpp ? (jual - hpp) / hpp : 0, tanpaHarga: kosong };
+  }
+
+  var api = { hitungResep: hitungResep, hitung: hitung, kunci: kunci, geserBulan: geserBulan, angka: angka };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else global.Hitung = api;
+})(typeof window !== 'undefined' ? window : this);

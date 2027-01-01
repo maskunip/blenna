@@ -45,6 +45,12 @@ Mengganti kata sandi: di Apps Script buka **Setelan project > Properti skrip**, 
 
 Jangan pernah menaruh kunci AI di repository ini.
 
+### 5. Pesan WhatsApp lewat Fonnte (opsional)
+
+1. Di **Properti skrip** tambahkan `FONNTE_TOKEN` dan `WA_TUJUAN` (nomor penerima).
+2. Pakai `google-sheet/Kode.gs` terbaru, simpan, lalu jalankan fungsi **pasangNotifikasi** sekali dan izinkan aksesnya.
+3. Di aplikasi, isi **Pengaturan > Batas stok minimum**.
+
 ## Pakai sehari-hari
 
 | Menu | Untuk apa |

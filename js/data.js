@@ -114,6 +114,10 @@
   }
   function catatanHarga(bulan, kel, nama, harga) { return { id: idHargaBaru(bulan, kel, nama), tab: 'Pengaturan', nilai: harga ? String(harga) : '', hapus: harga ? 0 : 1 }; }
   function anomali(s) { return !s ? '' : s.akhir < 0 ? 'minus' : s.akhir > 0 && !s.harga ? 'harga' : ''; }
+  // Batas minimum dipakai untuk tanda Tipis dan pesan WhatsApp dari skrip spreadsheet.
+  function minimum(kunci) { return Hitung.angka(atur('min-' + kunci)); }
+  function catatanMinimum(kunci, n) { return { id: 'min-' + kunci, tab: 'Pengaturan', nilai: n ? String(n) : '', hapus: n ? 0 : 1 }; }
+  function tipis(s) { var m = s ? minimum(s.kunci) : 0; return m > 0 && s.akhir <= m; }
   function stokKini(kel, nama) {
     var H = hitungan(), b = Alat.hariIni().slice(0, 7); if (H.terakhir > b) b = H.terakhir;
     return H.bulan(b).stok[Hitung.kunci(kel, nama)] || null;
@@ -280,7 +284,7 @@
   }
 
   window.Data = {
-    TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, resep: resep, catatanResep: catatanResep, hargaStok: hargaStok, hargaRata: hargaRata, anomali: anomali, hargaBaru: hargaBaru, catatanHarga: catatanHarga, stokKini: stokKini, acuan: acuan, catatanAcuan: catatanAcuan, hppResep: hppResep, pemakaiResep: pemakaiResep, atur: atur, hitungan: hitungan,
+    TAB: TAB, mulai: mulai, ambil: ambil, satu: satu, sah: sah, resep: resep, catatanResep: catatanResep, hargaStok: hargaStok, hargaRata: hargaRata, anomali: anomali, minimum: minimum, catatanMinimum: catatanMinimum, tipis: tipis, hargaBaru: hargaBaru, catatanHarga: catatanHarga, stokKini: stokKini, acuan: acuan, catatanAcuan: catatanAcuan, hppResep: hppResep, pemakaiResep: pemakaiResep, atur: atur, hitungan: hitungan,
     simpan: simpan, hapus: hapus, pulihkan: pulihkan, ekspor: ekspor, impor: impor, kosongkan: kosongkan,
     sync: sync, sambungkan: sambungkan, bacaFoto: bacaFoto, putuskan: putuskan, tersambung: tersambung,
     lokal: lokal, belumTerkirim: belumTerkirim,
